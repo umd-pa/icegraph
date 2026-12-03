@@ -44,7 +44,7 @@ Selected as ``name: classification``.
 .. code-block:: yaml
 
    services:
-     decode:
+     tasks:
        targets:
          bundle_multiplicity:
            name: classification

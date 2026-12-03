@@ -102,9 +102,9 @@ class Model(Component[C], ABC):
             out_offsets = self.load_buffer("_out_offsets", allow_none=True)
 
             if out_offsets is None:
-                # the decode service lays the targets out in the model output
-                decoder = self._ctx.services.require("decode", required_by=type(self))
-                out_offsets = decoder.get_task_layout().out_offsets
+                # the task service lays the targets out in the model output
+                tasks = self._ctx.services.require("tasks", required_by=type(self))
+                out_offsets = tasks.get_task_layout().out_offsets
 
                 self.register_buffer("_out_offsets", out_offsets)
 

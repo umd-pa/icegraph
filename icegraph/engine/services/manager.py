@@ -18,6 +18,7 @@ from .metrics import MetricService
 from .data import DataService
 from .record import RecordService
 from .decode import DecodeService
+from .tasks import TaskService
 from .types import ServiceContext
 
 if TYPE_CHECKING:
@@ -58,6 +59,8 @@ class ServiceManager(Mapping[str, Service[Any]]):
     def require(self, service: Literal["record"], *, required_by: type[Any] | None = None) -> RecordService: ...
     @overload
     def require(self, service: Literal["decode"], *, required_by: type[Any] | None = None) -> DecodeService: ...
+    @overload
+    def require(self, service: Literal["tasks"], *, required_by: type[Any] | None = None) -> TaskService: ...
     @overload
     def require(self, service: str, *, required_by: type[Any] | None = None) -> Service[Any]: ...
 

@@ -44,7 +44,7 @@ Subclasses
 The two families differ in what they read. A regression metric compares the model
 output against a continuous target columnwise, while a classification metric reads a
 head's columns as class scores and its single target column as a class index. Each
-family only reads the targets whose :doc:`task <../../decode/tasks/index>` has the
+family only reads the targets whose :doc:`task <../../tasks/task/index>` has the
 matching ``kind``, so a run that mixes regression and classification targets can
 select metrics from both families. A target that a metric does not read has no value
 (``None``) for that metric.

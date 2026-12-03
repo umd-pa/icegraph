@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal, TypeAlias
 from icegraph.common.plugins import PluginContext
 
 if TYPE_CHECKING:
-    from ..service import DecodeService
+    from ...decode import DecodeService
 
 __all__ = ["TaskContext", "ReductionType"]
 
@@ -25,5 +25,5 @@ class TaskContext(PluginContext):
     # number of stored columns under this target name
     target_width:   int
 
-    # the decode service that built this task
+    # the decode service, used to read dataset details such as class lists
     decode:         DecodeService

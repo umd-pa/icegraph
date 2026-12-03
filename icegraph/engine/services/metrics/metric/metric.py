@@ -22,7 +22,7 @@ from ..types import MetricValue, HeadValues
 from .types import MetricContext
 
 if TYPE_CHECKING:
-    from icegraph.engine.services.decode.tasks import TaskSubLayout
+    from icegraph.engine.services.tasks.task import TaskSubLayout
 
 __all__ = ["Metric"]
 

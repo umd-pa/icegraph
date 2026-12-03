@@ -6,7 +6,7 @@ over the validation and test splits and render diagnostic plots to the run's out
 directory. Each is registered with a ``CallbackSpec`` like any other callback, and
 they accept optional keyword arguments (such as a map of class indices to display
 names for the classification plots). A regression plot only draws targets trained by
-a regression :doc:`task <../../../engine/services/decode/tasks/index>`, and a
+a regression :doc:`task <../../../engine/services/tasks/task/index>`, and a
 classification plot only draws targets trained by a classification task.
 
 Regression plots:

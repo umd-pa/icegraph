@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from icegraph.common.plugins import PluginContext
 
 if TYPE_CHECKING:
-    from icegraph.engine.services.decode.tasks import TaskLayout
+    from icegraph.engine.services.tasks.task import TaskLayout
 
 __all__ = ["MetricContext"]
 

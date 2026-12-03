@@ -7,7 +7,7 @@ keeping input columns on comparable scales so optimization is well behaved. It a
 tensor values without changing their
 shape, and it is invertible, so model predictions can be mapped back into the
 original units. A target is normalized only when its :doc:`task
-<../../services/decode/tasks/index>` requests it: the regression task does unless
+<../../services/tasks/task/index>` requests it: the regression task does unless
 ``norm_targets`` is turned off, and the classification task never does. The other
 target columns, and the model output columns of their targets, are left unchanged.
 A NaN target passes through as NaN.

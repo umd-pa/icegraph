@@ -45,7 +45,8 @@ class Transformer(Component[C], ABC):
         decoder = self._ctx.services.require("decode", required_by=type(self))
 
         if role == DataRole.TARGETS:
-            return decoder.get_task_layout().normalized().target_layout
+            tasks = self._ctx.services.require("tasks", required_by=type(self))
+            return tasks.get_task_layout().normalized().target_layout
 
         return decoder.get_segment_layout(role, torch.device("cpu"))
 

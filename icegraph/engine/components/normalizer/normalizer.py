@@ -47,8 +47,8 @@ class Normalizer(Component[C], ABC):
 
         # if not built, build both
         if index is None:
-            decoder = self._ctx.services.require("decode", required_by=type(self))
-            normalized = decoder.get_task_layout().normalized()
+            tasks = self._ctx.services.require("tasks", required_by=type(self))
+            normalized = tasks.get_task_layout().normalized()
 
             self.register_buffer("_norm_target_index", normalized.target_index.to(self.device))
             self.register_buffer("_norm_out_index", normalized.out_index.to(self.device))
@@ -73,8 +73,9 @@ class Normalizer(Component[C], ABC):
 
         # keep only the normalized target columns
         # filter a copy, since the decoder caches its statistics
+        tasks = self._ctx.services.require("tasks", required_by=type(self))
         mask = np.zeros(stats.num_columns(), dtype=bool)
-        mask[decoder.get_task_layout().normalized().target_index.numpy()] = True
+        mask[tasks.get_task_layout().normalized().target_index.numpy()] = True
 
         return stats.copy().filter_to(mask)
 

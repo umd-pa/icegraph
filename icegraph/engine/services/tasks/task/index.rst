@@ -2,20 +2,20 @@ Task
 ====
 
 A **task** decides how one target is trained. Each target named under
-``services.decode.targets`` selects its own task plugin, so one model can train
+``services.tasks.targets`` selects its own task plugin, so one model can train
 different targets in different ways, for example regression on one target and
 classification on another.
 
 Usage
 -----
 
-Each entry of ``services.decode.targets`` maps a target column name to the task
+Each entry of ``services.tasks.targets`` maps a target column name to the task
 that trains it.
 
 .. code-block:: yaml
 
    services:
-     decode:
+     tasks:
        targets:
          prominence:
            name: regression
@@ -27,7 +27,7 @@ that trains it.
 How it works
 ------------
 
-The :doc:`decode service <../index>` builds one task per target, in the order of the
+The :doc:`task service <../index>` builds one task per target, in the order of the
 target columns, and asks each task how many model output columns its target needs.
 It lays the targets out one after another in the model output and records the result
 in a ``TaskLayout``. Each entry of the layout (a ``TaskHead``) holds the target
@@ -78,7 +78,7 @@ from the dataset, such as statistics or class lists.
 
    from torch import Tensor
 
-   from icegraph.engine.services.decode.tasks import Task, TaskFactory
+   from icegraph.engine.services.tasks.task import Task, TaskFactory
 
    from .config import MyTaskConfig
 

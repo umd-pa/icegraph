@@ -3,7 +3,7 @@ Services
 
 **Services** supply the shared, run-scoped capabilities and data that components
 and the engine itself draw on. Services provide a resource: the decoded records and dataset statistics, the
-process state such as device, seed, and rank, the backing record store, the
+task that trains each target, the process state such as device, seed, and rank, the backing record store, the
 batched data loaders, and the metric computations. Components and Engines request the services
 they need by name.
 
@@ -17,6 +17,7 @@ built-in services are independent subsystems, each documented on its own page:
      data:    { ... }
      record:  { ... }
      decode:  { ... }
+     tasks:   { ... }
      metrics: { ... }
 
 How it Works
@@ -38,6 +39,7 @@ during startup.
    data/index
    record/index
    decode/index
+   tasks/index
    metrics/index
 
 Registering a new service

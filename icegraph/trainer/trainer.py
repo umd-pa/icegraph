@@ -265,9 +265,10 @@ class Trainer(Engine[TrainerConfig]):
         self.record     = self.services.require("record",   required_by=type(self))
         self.metrics    = self.services.require("metrics",  required_by=type(self))
         self.data       = self.services.require("data",     required_by=type(self))
+        self.tasks      = self.services.require("tasks",    required_by=type(self))
 
         # how the model output is split between the targets, and the task that trains each one
-        self.task_layout = self.decode.get_task_layout()
+        self.task_layout = self.tasks.get_task_layout()
 
         # seed before any component initializes its weights, the seed comes from the state service
         self._set_seed(self.state.seed + self.state.rank)

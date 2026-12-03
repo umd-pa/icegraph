@@ -44,7 +44,7 @@ head, other heads still see their values).
 .. code-block:: yaml
 
    services:
-     decode:
+     tasks:
        targets:
          prominence:
            name: regression

@@ -13,6 +13,7 @@ from .metrics import MetricService
 from .state import StateService
 from .record import RecordService
 from .decode import DecodeService
+from .tasks import TaskService
 
 __all__ = ["ServiceFactory"]
 
@@ -27,6 +28,7 @@ for service in [
     MetricService,
     StateService,
     RecordService,
-    DecodeService
+    DecodeService,
+    TaskService
 ]:
     ServiceFactory.register(service)

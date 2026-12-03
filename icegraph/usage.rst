@@ -169,7 +169,7 @@ it.
 
 The configuration assembles the run from :doc:`services <engine/services/index>` and
 :doc:`components <engine/components/index>`. Each target selects the :doc:`task
-<engine/services/decode/tasks/index>` that trains it:
+<engine/services/tasks/task/index>` that trains it:
 
 .. code-block:: yaml
 
@@ -181,9 +181,9 @@ The configuration assembles the run from :doc:`services <engine/services/index>`
      state:   { seed: 2747 }
      data:    { batch_size: 2048, chunk_size: 4096, buffer_size: 16384, num_workers: 8,
                 prefetch_factor: 8, mp_context: fork, persistent_workers: true }
-     decode:  { targets: { sim: { name: classification, kwargs: {} } },
-                attrs: { name: standard, kwargs: {} },
+     decode:  { targets: [ sim ], attrs: { name: standard, kwargs: {} },
                 records: { name: standard, kwargs: {} } }
+     tasks:   { targets: { sim: { name: classification, kwargs: {} } } }
      record:  { source: [ /path/to/dataset ], reader: { name: lmdb, kwargs: {} },
                 store: { name: lru-shard, kwargs: { cache_size: 32 } } }
      metrics: { select: [ { name: top-k-acc, kwargs: {} } ] }

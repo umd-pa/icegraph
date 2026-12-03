@@ -31,19 +31,7 @@ services:
 
   decode:
     features:   [ ]
-
-    # each target selects the task plugin that trains it, for example regression or classification
-    # different targets may use different tasks
-    targets:
-      prominence:
-        name: regression
-        kwargs:
-          ignore_nan: true
-
-      bundle_multiplicity:
-        name: regression
-        kwargs:
-          ignore_nan: true
+    targets:    [ prominence, bundle_multiplicity ]
 
     # auxiliary is for any non-target labels to include (not used in training), useful for plotting,
     # these labels are served to callbacks by the trainer during validation and test steps,
@@ -72,6 +60,21 @@ services:
             source: nuflux
             name: honda2006
             kwargs: { }
+
+  tasks:
+    # each target selects the task plugin that trains it, for example regression or classification
+    # different targets may use different tasks
+    # the target names here must match the targets listed under decode
+    targets:
+      prominence:
+        name: regression
+        kwargs:
+          ignore_nan: true
+
+      bundle_multiplicity:
+        name: regression
+        kwargs:
+          ignore_nan: true
 
   record:
     source:

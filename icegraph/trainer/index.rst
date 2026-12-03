@@ -48,8 +48,9 @@ The trainer configuration is an engine configuration (``services`` and
 
 It uses the :doc:`state <../engine/services/state/index>`, :doc:`record
 <../engine/services/record/index>`, :doc:`data <../engine/services/data/index>`,
-:doc:`metrics <../engine/services/metrics/index>`, and :doc:`decode
-<../engine/services/decode/index>` services, and the full set of :doc:`components
+:doc:`metrics <../engine/services/metrics/index>`, :doc:`decode
+<../engine/services/decode/index>`, and :doc:`tasks <../engine/services/tasks/index>`
+services, and the full set of :doc:`components
 <../engine/components/index>` (model, transformer, normalizer, edges, optimizer).
 
 How it works
@@ -57,7 +58,7 @@ How it works
 
 Each epoch runs the training split, updating the model through the optimizer against
 the loss. The loss is the sum of the losses of the targets, and each target's
-:doc:`task <../engine/services/decode/tasks/index>` computes the loss for its own part
+:doc:`task <../engine/services/tasks/task/index>` computes the loss for its own part
 of the model output. Every ``val_interval`` epochs the trainer runs the validation split, where
 it computes metrics and serves predictions to callbacks but performs no weight
 updates. A final test pass evaluates the trained model. The run is reproducible

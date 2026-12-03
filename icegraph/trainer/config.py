@@ -17,7 +17,7 @@ __all__ = ["TrainerConfig"]
 
 
 TrainerServiceConfig = service_group(
-    "state", "record", "data", "metrics", "decode",
+    "state", "record", "data", "metrics", "decode", "tasks",
     name="TrainerServiceConfig"
 )
 

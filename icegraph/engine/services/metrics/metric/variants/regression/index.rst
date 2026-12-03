@@ -3,7 +3,7 @@ Regression Metrics
 
 The **regression metrics** are the family of :doc:`metrics <../../index>` for
 continuous targets. They only read targets whose :doc:`task
-<../../../../decode/tasks/index>` has the regression kind. Every one of them is a
+<../../../../tasks/task/index>` has the regression kind. Every one of them is a
 mean over elementwise residuals between the model output and the target:
 
 .. code-block:: text
