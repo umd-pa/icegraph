@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from typing_extensions import override
 from collections.abc import Mapping
 
@@ -11,7 +11,7 @@ import torch
 from torch import Tensor
 
 # local package
-from icegraph.common.transforms import Space
+from icegraph.common.engine import TaskKind
 from icegraph.renderer import Histogram1D
 from icegraph.common.histogram import Histogram
 
@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 class BinaryPPositivePlotter(BHistogramReducer):
+    kind: ClassVar[TaskKind | None] = TaskKind.CLASSIFICATION
 
     @override
     def default_axis_layout(self) -> AxisLayout:

@@ -14,7 +14,6 @@ class ComponentKind(StrEnum):
     TRANSFORMER = "transformer"
     EDGES       = "edges"
     OPTIMIZER   = "optimizer"
-    LOSS        = "loss"
 
     @classmethod
     def all(cls) -> tuple[ComponentKind, ...]:

@@ -55,7 +55,7 @@ accepts. The three workflows use three top-level config shapes:
 
 * **Processing** declares an ``extractor``, an ordered list of ``processors``, and a
   ``writer``.
-* **Training** declares ``services``, a ``policy``, and ``components``, plus
+* **Training** declares ``services`` and ``components``, plus
   a few run-level keys (see :doc:`Trainer <trainer/index>`).
 * **Inference** declares ``services`` and points ``model_path`` at a trained
   checkpoint; the model is restored from that checkpoint rather than configured.
@@ -167,8 +167,9 @@ it.
    if __name__ == "__main__":
        main()
 
-The configuration assembles the run from :doc:`services <engine/services/index>`, a
-:doc:`policy <engine/policy/index>`, and :doc:`components <engine/components/index>`:
+The configuration assembles the run from :doc:`services <engine/services/index>` and
+:doc:`components <engine/components/index>`. Each target selects the :doc:`task
+<engine/services/decode/tasks/index>` that trains it:
 
 .. code-block:: yaml
 
@@ -180,22 +181,18 @@ The configuration assembles the run from :doc:`services <engine/services/index>`
      state:   { seed: 2747 }
      data:    { batch_size: 2048, chunk_size: 4096, buffer_size: 16384, num_workers: 8,
                 prefetch_factor: 8, mp_context: fork, persistent_workers: true }
-     decode:  { targets: [ sim ], attrs: { name: standard, kwargs: {} },
+     decode:  { targets: { sim: { name: classification, kwargs: {} } },
+                attrs: { name: standard, kwargs: {} },
                 records: { name: standard, kwargs: {} } }
      record:  { source: [ /path/to/dataset ], reader: { name: lmdb, kwargs: {} },
                 store: { name: lru-shard, kwargs: { cache_size: 32 } } }
      metrics: { select: [ { name: top-k-acc, kwargs: {} } ] }
-
-   policy:
-     name: multiclass
-     kwargs: {}
 
    components:
      model:       { name: gcn, kwargs: { hidden_layers: 4, hidden_channels: 256 } }
      transformer: { name: standard, kwargs: { transforms: {} } }
      normalizer:  { name: zscore, kwargs: {} }
      optimizer:   { name: adam, kwargs: { lr: 0.0002, weight_decay: 0.00005 } }
-     loss:        { name: cross-entropy, kwargs: {} }
 
 Callbacks
 ~~~~~~~~~
@@ -255,8 +252,6 @@ section:
 
    outdir: /path/to/output
    model_path: /path/to/model.epoch_20.pt
-
-   policy: ~
 
    services:
      state:  { seed: 2747 }

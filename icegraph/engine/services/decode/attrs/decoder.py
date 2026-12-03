@@ -240,3 +240,43 @@ class AttributeDecoder(Plugin[C, AttributeDecoderContext], ABC):
             attrs: Callable[[], Iterator[Attributes]], global_attrs: GlobalAttributes
     ) -> StatisticService:
         ...
+
+    @final
+    def extract_classlist(self, column: str) -> list[int]:
+        """Every class index recorded for a column across the whole dataset."""
+        start = time.perf_counter()
+        classlist = self._extract_classlist(
+            column,
+            attrs=self._ctx.attrs,
+            global_attrs=self._ctx.global_attrs
+        )
+
+        cls = type(self).__name__
+
+        if not isinstance(classlist, list):
+            raise TypeError(
+                f"{cls}._extract_classlist() must return a list[int], "
+                f"got {type(classlist).__name__}."
+            )
+        for i, item in enumerate(classlist):
+            if not isinstance(item, int) or isinstance(item, bool):
+                raise TypeError(
+                    f"{cls}._extract_classlist() must return a list[int]; "
+                    f"element [{i}] is {type(item).__name__}."
+                )
+
+        if not classlist:
+            raise ValueError(
+                f"{cls}._extract_classlist() must return at least one class; "
+                f"column '{column}' has none."
+            )
+
+        logger.debug(f"[DecodeService] Extracted class list for column '{column}' in {time.perf_counter() - start} s.")
+        return classlist
+
+    @abstractmethod
+    def _extract_classlist(
+            self, column: str, *,
+            attrs: Callable[[], Iterator[Attributes]], global_attrs: GlobalAttributes
+    ) -> list[int]:
+        ...

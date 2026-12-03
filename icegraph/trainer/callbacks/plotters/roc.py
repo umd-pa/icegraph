@@ -12,6 +12,7 @@ from torch import Tensor
 
 # local package
 from icegraph.renderer import Line2D, OneToOne
+from icegraph.common.engine import TaskKind
 from icegraph.common.histogram import Histogram
 
 # local subpackage
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 class ROCPlotter(BHistogramReducer):
     has_trailing_count_axis: ClassVar[bool] = False
+    kind: ClassVar[TaskKind | None] = TaskKind.CLASSIFICATION
 
     @override
     def default_axis_layout(self) -> AxisLayout:

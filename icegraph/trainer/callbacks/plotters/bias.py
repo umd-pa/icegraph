@@ -12,6 +12,7 @@ from torch import Tensor
 
 # local package
 from icegraph.common.data import DataRole
+from icegraph.common.engine import TaskKind
 from icegraph.common.transforms import Space
 from icegraph.renderer import Histogram2D, MedianQuantileBand
 from icegraph.common.histogram import Histogram
@@ -32,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 class BiasPlotter(BHistogramReducer):
     ndim: ClassVar[int] = 2
+    kind: ClassVar[TaskKind | None] = TaskKind.REGRESSION
 
     @override
     def default_axis_layout(self) -> AxisLayout:

@@ -3,7 +3,7 @@ Plugin
 
 A **plugin** is the unit of configurable, swappable behavior in IceGraph. Every
 point at which the framework offers a choice is expressed as a plugin: the
-normalizer, the loss function, the model, each service, the policy, and each
+normalizer, the model, each service, the task that trains each target, and each
 stage of the data pipeline are all plugins. They share one identity model, one
 configuration contract, and one lifecycle.
 

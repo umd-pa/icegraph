@@ -1,0 +1,29 @@
+# Copyright (c) 2025 University of Maryland and the IceCube Collaboration.
+# Developed by Taylor St Jean
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Literal, TypeAlias
+
+from icegraph.common.plugins import PluginContext
+
+if TYPE_CHECKING:
+    from ..service import DecodeService
+
+__all__ = ["TaskContext", "ReductionType"]
+
+
+ReductionType: TypeAlias = Literal["mean", "sum"]
+
+
+@dataclass(frozen=True)
+class TaskContext(PluginContext):
+    # name of the target column this task trains on
+    target:         str
+
+    # number of stored columns under this target name
+    target_width:   int
+
+    # the decode service that built this task
+    decode:         DecodeService

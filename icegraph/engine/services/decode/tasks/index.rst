@@ -1,0 +1,105 @@
+Task
+====
+
+A **task** decides how one target is trained. Each target named under
+``services.decode.targets`` selects its own task plugin, so one model can train
+different targets in different ways, for example regression on one target and
+classification on another.
+
+Usage
+-----
+
+Each entry of ``services.decode.targets`` maps a target column name to the task
+that trains it.
+
+.. code-block:: yaml
+
+   services:
+     decode:
+       targets:
+         prominence:
+           name: regression
+           kwargs: { ignore_nan: true }
+         bundle_multiplicity:
+           name: classification
+           kwargs: {}
+
+How it works
+------------
+
+The :doc:`decode service <../index>` builds one task per target, in the order of the
+target columns, and asks each task how many model output columns its target needs.
+It lays the targets out one after another in the model output and records the result
+in a ``TaskLayout``. Each entry of the layout (a ``TaskHead``) holds the target
+name, its task, the column range ``[start, stop)`` of its part of the model output,
+and the column range of its part of the target tensor. The
+:doc:`model <../../../components/model/index>` sizes its output from the layout.
+
+Targets are always loaded as ``float32``. A classification task reads its class
+index out of the float column.
+
+Variants
+--------
+
+* :doc:`Classification <variants/classification/index>`: one output column per class,
+  trained with cross-entropy.
+* :doc:`Regression <variants/regression/index>`: one output column per target column,
+  trained with a mean squared or mean absolute error.
+
+Registering a new task
+----------------------
+
+A task is a subclass of ``Task`` that declares a ``name`` and ``version`` and
+implements the methods below. Register it with ``TaskFactory``. Its context gives
+the target name (``target``), the number of stored columns under that name
+(``target_width``), and the decode service (``decode``) for anything else it needs
+from the dataset, such as statistics or class lists.
+
+``width(self) -> int``
+   The number of model output columns the target needs.
+``loss(self, out, target, weights) -> Tensor``
+   The scalar loss for the target. ``out`` is the tensor returned by ``slice``, and
+   ``target`` holds the target's columns.
+``slice(self, out, start, stop) -> Tensor``
+   Optional. Cut the target's part out of the model output, given its column range.
+   Defaults to ``out[:, start:stop]``.
+``norm_targets``
+   Optional property. Return ``True`` to transform and normalize the target like the
+   features. A task that does this must give the target exactly one output column
+   for each target column. Defaults to ``False``.
+``kind``
+   Optional class attribute. The ``TaskKind`` that tells metrics and plotters how to
+   read the target's output. Defaults to ``None``, which means none of the built-in
+   metrics or plotters read it.
+
+.. code-block:: python
+
+   from typing import Any, ClassVar
+
+   from torch import Tensor
+
+   from icegraph.engine.services.decode.tasks import Task, TaskFactory
+
+   from .config import MyTaskConfig
+
+   class MyTask(Task[MyTaskConfig]):
+       name: ClassVar[str] = "my-task"
+       version: ClassVar[int] = 1
+
+       @classmethod
+       def validate_config(cls, config: dict[str, Any]) -> MyTaskConfig:
+           return MyTaskConfig(**config)
+
+       def width(self) -> int:
+           ...  # number of output columns, e.g. one per bin
+
+       def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
+           ...  # scalar loss for this target
+
+   TaskFactory.register(MyTask)
+
+.. toctree::
+   :hidden:
+
+   variants/classification/index
+   variants/regression/index

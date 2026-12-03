@@ -31,7 +31,19 @@ services:
 
   decode:
     features:   [ ]
-    targets:    [ prominence, bundle_multiplicity ]
+
+    # each target selects the task plugin that trains it, for example regression or classification
+    # different targets may use different tasks
+    targets:
+      prominence:
+        name: regression
+        kwargs:
+          ignore_nan: true
+
+      bundle_multiplicity:
+        name: regression
+        kwargs:
+          ignore_nan: true
 
     # auxiliary is for any non-target labels to include (not used in training), useful for plotting,
     # these labels are served to callbacks by the trainer during validation and test steps,
@@ -81,10 +93,6 @@ services:
       - name: mae
         kwargs: { }
 
-policy:
-  name: regression
-  kwargs: { }
-
 components:
   transformer:
     name: standard
@@ -124,8 +132,3 @@ components:
     kwargs:
       lr: 0.0002
       weight_decay: 0.00005
-
-  loss:
-    name: mse
-    kwargs:
-      ignore_nan: true

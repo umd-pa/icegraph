@@ -4,7 +4,8 @@ Classification Metrics
 The **classification metrics** are the family of :doc:`metrics <../../index>` for
 categorical targets. They read each head's columns as scores over that head's
 classes and its single target column as a class index, which is the layout the
-:doc:`multiclass <../../../../../policy/variants/multiclass/index>` policy produces.
+:doc:`classification <../../../../decode/tasks/variants/classification/index>` task
+produces. They only read targets whose task has the classification kind.
 
 How it works
 ------------

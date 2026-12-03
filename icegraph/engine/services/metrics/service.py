@@ -20,6 +20,7 @@ __all__ = ["MetricService"]
 class MetricService(Service[MetricConfig]):
     name: ClassVar[str] = "metrics"
     version: ClassVar[int] = 1
+    deps: ClassVar[tuple[str, ...]] = ("decode",)
 
     # built by setup()
     _metrics: list[Metric]
@@ -39,6 +40,10 @@ class MetricService(Service[MetricConfig]):
         return state
 
     def setup(self) -> None:
+        # metrics read each target according to the task that trains it
+        decode = self._ctx.services.require("decode", required_by=type(self))
+        task_layout = decode.get_task_layout()
+
         # load user metric selections
         self._metrics = []
         for selection in self.config.select:
@@ -46,7 +51,7 @@ class MetricService(Service[MetricConfig]):
             metric = MetricFactory.create(selection.name, **selection.kwargs)
 
             # attach the metric
-            ctx = MetricContext()
+            ctx = MetricContext(task_layout=task_layout)
             metric.attach(ctx)
 
             self._metrics.append(metric)

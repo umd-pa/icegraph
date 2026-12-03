@@ -1,24 +1,26 @@
 # Copyright (c) 2025 University of Maryland and the IceCube Collaboration.
 # Developed by Taylor St Jean
 
+from __future__ import annotations
+
 from typing import Any
 
 # local package
-from icegraph.engine.components.factory import ComponentFactoryBase
+from icegraph.common.factory import PluginFactory
 
 # local subpackage
-from .loss import LossFunction
+from .task import Task
 
 # implementations
 from . import variants
 
-__all__ = ["LossFactory"]
+__all__ = ["TaskFactory"]
 
 
-class LossFactory(ComponentFactoryBase[LossFunction[Any]]):
+class TaskFactory(PluginFactory[Task[Any]]):
     pass
 
 
 # register each internal module
 for name in variants.__all__:
-    LossFactory.register(getattr(variants, name))
+    TaskFactory.register(getattr(variants, name))

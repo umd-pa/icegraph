@@ -124,7 +124,7 @@ class Trainer(Engine[TrainerConfig]):
         features = self.transformer(features, DataRole.FEATURES)
         features = self.normalizer(features, DataRole.FEATURES)
 
-        # normalize targets on accelerator if required by policy
+        # transform and normalize the targets whose task asks for it, on accelerator
         targets = self.transformer(targets, DataRole.TARGETS)
         targets = self.normalizer(targets, DataRole.TARGETS)
 
@@ -139,7 +139,8 @@ class Trainer(Engine[TrainerConfig]):
             out = out.to(dtype=torch.float32)
 
         # compute batch loss
-        loss = self.loss(out, targets, weights)
+        # sum of losses for each head, computed by each task
+        loss = self.task_layout.loss(out, targets, weights)
 
         # run backward pass if in training
         if split == Split.TRAIN:
@@ -155,7 +156,7 @@ class Trainer(Engine[TrainerConfig]):
         # update metrics
         self.metrics.update(out.detach(), targets.detach(), split)  # use out and targets which are normalized
 
-        # denorm out if required by policy
+        # map the predictions of normalized targets back to target units
         out = self.normalizer(out, DataRole.TARGETS, inverse=True)
         out = self.transformer(out, DataRole.TARGETS, inverse=True)
 
@@ -191,9 +192,11 @@ class Trainer(Engine[TrainerConfig]):
         batch_count = len(dataloader)
 
         # dtype map for batch casting targets
+        # all targets share one tensor, so it is float32
+        # classification tasks read their class index out of the float column
         dtype_map = {
-            DataRole.TARGETS: self.policy.task_spec.target_dtype
-        } if self.policy is not None else None
+            DataRole.TARGETS: torch.float32
+        }
 
         # we want no grad on eval epochs
         ctx: torch.no_grad | nullcontext[None] = torch.no_grad() if split in Split.eval() else nullcontext()
@@ -263,6 +266,9 @@ class Trainer(Engine[TrainerConfig]):
         self.metrics    = self.services.require("metrics",  required_by=type(self))
         self.data       = self.services.require("data",     required_by=type(self))
 
+        # how the model output is split between the targets, and the task that trains each one
+        self.task_layout = self.decode.get_task_layout()
+
         # seed before any component initializes its weights, the seed comes from the state service
         self._set_seed(self.state.seed + self.state.rank)
 
@@ -270,7 +276,6 @@ class Trainer(Engine[TrainerConfig]):
 
         self.model          = self.components.require(ComponentKind.MODEL,          required_by=type(self))
         self.optimizer      = self.components.require(ComponentKind.OPTIMIZER,      required_by=type(self))
-        self.loss           = self.components.require(ComponentKind.LOSS,           required_by=type(self))
         self.normalizer     = self.components.require(ComponentKind.NORMALIZER,     required_by=type(self))
         self.transformer    = self.components.require(ComponentKind.TRANSFORMER,    required_by=type(self))
         self.edges          = self.components.require(ComponentKind.EDGES,          required_by=type(self))

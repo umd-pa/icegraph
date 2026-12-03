@@ -12,9 +12,8 @@ from torch import Tensor
 # local package
 from icegraph.statistics import StatisticService
 from icegraph.common.transforms import Space
-from icegraph.common.data import DataRole, Split, ColumnarRole
+from icegraph.common.data import DataRole, ColumnarRole
 from icegraph.common.engine import ComponentKind
-from icegraph.common.tensors import SegmentedTensor
 
 from icegraph.engine.components.normalizer import Normalizer
 
@@ -79,11 +78,8 @@ class AffineNormalizer(Normalizer[Config], ABC):
             role: ColumnarRole,
             build: Callable[[StatisticService, Space, int, int], float],
     ) -> Tensor:
-        # decoder service
-        decoder = self._ctx.services.require("decode", required_by=type(self))
-
-        # get stats, only want training stats, we don't care about val or test
-        stats = decoder.get_stats(Split.TRAIN, role)
+        # training stats of the columns this normalizer maps
+        stats = self.mapped_stats(role)
 
         # build param list
         params = []
@@ -112,11 +108,11 @@ class AffineNormalizer(Normalizer[Config], ABC):
     def _build_offset(self, stats: StatisticService, space: Space, base: int, column_index: int) -> float:
         ...
 
-    def normalize(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool = False) -> Tensor:
+    def normalize(self, data: Tensor, /, role: ColumnarRole, *, inverse: bool = False) -> Tensor:
         """Forward pass through the normalizer."""
         scale = self.scale(role)
         offset = self.offset(role)
 
         if inverse:
-            return t.data.div(scale).add(offset)
-        return t.data.add(-offset).mul(scale)
+            return data.div(scale).add(offset)
+        return data.add(-offset).mul(scale)

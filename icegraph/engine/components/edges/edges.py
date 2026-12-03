@@ -73,9 +73,6 @@ class EdgeBuilder(Component[C], ABC):
             # no weight modules, so each edge has zero attributes
             edge_attr = t.data.new_empty((edge_index.shape[1], 0))
 
-        # run contract validator
-        self._run_forward_validator(edge_index)
-
         return edge_index, edge_attr
 
     @abstractmethod

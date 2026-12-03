@@ -28,15 +28,6 @@ C = TypeVar("C")
 class Component(Plugin[C, ComponentContext], Module, ABC):
     _device: torch.device
 
-    def _internal_on_attach_after_user(self) -> None:
-        # run the component validator if provided on self after user on_attach
-        contract = self._ctx.contract
-
-        if contract is None:
-            return
-
-        contract.validator(self)
-
     def _internal_build_before_user(self) -> None:
         # module starts on cpu
         self._device = torch.device("cpu")
@@ -44,20 +35,12 @@ class Component(Plugin[C, ComponentContext], Module, ABC):
     def _internal_build_after_user(self) -> None:
         self.register_load_state_dict_pre_hook(self._preload_dynamic_buffers)
 
-    def _run_forward_validator(self, out: Tensor) -> None:
-        # run forward validator
-        contract = self._ctx.contract
-        if contract is not None:
-            forward_validator = contract.forward_validator
-            if forward_validator is not None:
-                forward_validator(out, self._ctx.debug)
-
     def on_preload(self, state_dict: Mapping[str, Any]) -> None:
         """
         Optional pre-attach hook. The manager passes a read-only copy of this
         component's checkpoint (if any) before `attach`, so the component can
         resolve construction-time buffers (e.g. layer widths) that are only
-        available from the checkpoint when no contract/services are available.
+        available from the checkpoint when the services cannot provide them.
         """
         pass
 

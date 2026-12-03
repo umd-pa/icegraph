@@ -24,7 +24,10 @@ class DecodeConfig(BaseModel):
     records:    PluginConfig
 
     features:   list[str] = Field(default_factory=list)
-    targets:    list[str] = Field(default_factory=list)
+
+    # each target column name maps to its task plugin
+    targets:    dict[str, PluginConfig] = Field(default_factory=dict)
+
     auxiliary:  list[str] = Field(default_factory=list)
 
     # if the user has different names in data

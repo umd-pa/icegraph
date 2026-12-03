@@ -11,7 +11,7 @@ import dataclasses
 import torch
 from torch import Tensor
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.tensors import SegmentedTensor, SegmentLayout
 from icegraph.common.data import ColumnarRole, DataRole
 from icegraph.common.engine import ComponentKind
 
@@ -27,29 +27,53 @@ C = TypeVar("C")
 
 class Transformer(Component[C], ABC):
 
-    @property
-    def norm_targets(self) -> bool:
-        # this pulls from the normalizer
+    def norm_columns(self, *, inverse: bool) -> Tensor:
+        """
+        Columns of a target tensor that this transformer maps.
+
+        These are the same columns the normalizer maps, so this pulls from the normalizer.
+        """
         normalizer = self._ctx.components.require(ComponentKind.NORMALIZER, required_by=type(self))
-        return normalizer.norm_targets  # type: ignore
+        return normalizer.norm_columns(inverse=inverse)  # type: ignore
+
+    def mapped_layout(self, role: ColumnarRole) -> SegmentLayout:
+        """
+        Names and widths of the columns this transformer maps for a role.
+
+        For targets, these are only the targets whose task asks for normalization.
+        """
+        decoder = self._ctx.services.require("decode", required_by=type(self))
+
+        if role == DataRole.TARGETS:
+            return decoder.get_task_layout().normalized().target_layout
+
+        return decoder.get_segment_layout(role, torch.device("cpu"))
 
     @final
     @torch.no_grad()
     def forward(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool = False) -> SegmentedTensor:
         """Forward pass through the transformer."""
-        # skip if norm is not required for targets
-        # if norm is not required, no transform should take place either
+        data = t.data
+
+        # for targets, only the columns of targets whose task asks for normalization are mapped
+        # a target that is not normalized is not transformed either
+        index: Tensor | None = None
         if role == DataRole.TARGETS:
-            if not self.norm_targets:
+            index = self.norm_columns(inverse=inverse)
+
+            # skip if no target is normalized
+            if index.numel() == 0:
                 return t
 
-        out = self.transform(t, role, inverse=inverse)
+            data = data.index_select(1, index)
+
+        out = self.transform(data, role, inverse=inverse)
 
         # internal validation
-        if out.shape != t.data.shape:
+        if out.shape != data.shape:
             raise ValueError(
                 f"Transformer is a value map only, tensors cannot be reshaped. "
-                f"Expected shape {t.data.shape}, got {out.shape}"
+                f"Expected shape {data.shape}, got {out.shape}"
             )
 
         # only check in debug mode, since this forces a sync
@@ -58,7 +82,7 @@ class Transformer(Component[C], ABC):
 
             # if the output is NaN due to a NaN target, not an error
             if role == DataRole.TARGETS:
-                produced &= torch.isfinite(t.data)
+                produced &= torch.isfinite(data)
 
             if produced.any():
                 raise ValueError(
@@ -67,13 +91,14 @@ class Transformer(Component[C], ABC):
                     f"(e.g. log of non-positive values)."
                 )
 
-        # run contract validator
-        self._run_forward_validator(out)
+        # put the mapped target columns back in place
+        if index is not None:
+            out = t.data.index_copy(1, index, out)
 
         return dataclasses.replace(t, data=out)
 
     @abstractmethod
-    def transform(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
+    def transform(self, data: Tensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
         ...
 
     @lru_cache(maxsize=None)

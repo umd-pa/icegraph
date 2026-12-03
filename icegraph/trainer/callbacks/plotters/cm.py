@@ -12,6 +12,7 @@ from torch import Tensor
 
 # local package
 from icegraph.renderer import Histogram2D, Labels
+from icegraph.common.engine import TaskKind
 from icegraph.common.histogram import Histogram
 
 # local subpackage
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 
 class CMPlotter(CHistogramReducer):
     ndim: ClassVar[int] = 2
+    kind: ClassVar[TaskKind | None] = TaskKind.CLASSIFICATION
 
     @override
     def project(self, batch: GraphBatch, out: Tensor, label: str) -> Tensor:

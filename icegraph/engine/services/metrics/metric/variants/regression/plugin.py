@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
-from typing import TypeAlias, TypeVar, Any
+from typing import TypeAlias, TypeVar, Any, ClassVar
 from abc import abstractmethod, ABC
 
 import torch
 from torch import Tensor
 
+from icegraph.common.engine import TaskKind
 from icegraph.common.tensors import SegmentedTensor
 
 from ...metric import Metric, HeadValues
@@ -40,7 +41,10 @@ class RegressionMetric(Metric[C, RegressionState], ABC):
 
     Predictions and targets are compared columnwise across the whole packed row,
     then scattered into per-head totals, so heads of any width cost one pass.
+    It only reads targets trained by a task of the regression kind.
     """
+
+    kind: ClassVar[TaskKind | None] = TaskKind.REGRESSION
 
     @classmethod
     def validate_config(cls, config: dict[str, Any]) -> Any:

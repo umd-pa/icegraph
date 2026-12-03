@@ -21,6 +21,7 @@ from ..service import Service
 from .config import DecodeConfig
 from .attrs import AttributeDecoder, AttributeDecoderFactory, AttributeDecoderContext
 from .records import RecordDecoder, RecordDecoderFactory, RecordDecoderContext
+from .tasks import TaskFactory, TaskContext, TaskLayout, TaskHead
 
 import logging
 logger = logging.getLogger(__name__)
@@ -94,7 +95,7 @@ class DecodeService(Service[DecodeConfig]):
         available = self._attr_decoder.extract_columns(normalized_key)  # raw, not cached
         requested = {
             DataRole.FEATURES: self.config.features,
-            DataRole.TARGETS: self.config.targets,
+            DataRole.TARGETS: list(self.config.targets),
             DataRole.AUXILIARY: self.config.auxiliary
         }[role]
 
@@ -184,12 +185,63 @@ class DecodeService(Service[DecodeConfig]):
         return self._attr_decoder.extract_keys(normalized_key)  # not column filtered
 
     @lru_cache(maxsize=None)
+    def get_classlist(self, column: str) -> list[int]:
+        return self._attr_decoder.extract_classlist(column)
+
+    @lru_cache(maxsize=None)
     def get_segment_layout(self, role: ColumnarRole, device: torch.device) -> SegmentLayout:
         # build segment layout
         return SegmentLayout.build(
             offsets=self.get_offsets(role),
             names=self.get_columns(role)
         ).to(device)
+
+    ### TASKS
+
+    # The layout is cached on the method, not stored on the service. Its tasks may
+    # hold accelerator tensors, and the service is pickled into loader workers.
+    @lru_cache(maxsize=None)
+    def get_task_layout(self) -> TaskLayout:
+        """Build the task for each target and lay the targets out in the model output."""
+        if not self.config.targets:
+            raise ValueError(
+                f"{type(self).__name__}: no targets are configured."
+            )
+
+        names = self.get_columns(DataRole.TARGETS)
+        target_offsets: list[int] = self.get_offsets(DataRole.TARGETS).tolist()
+
+        heads: list[TaskHead] = []
+        start = 0
+        for index, name in enumerate(names):
+            target_start, target_stop = target_offsets[index], target_offsets[index + 1]
+
+            # build and attach the task the user selected for this target
+            selection = self.config.targets[name]
+            task = TaskFactory.create(selection.name, **selection.kwargs)
+            task.attach(
+                TaskContext(
+                    target=name,
+                    target_width=target_stop - target_start,
+                    decode=self
+                )
+            )
+
+            # the target takes the next block of output columns, as many as its task needs
+            stop = start + task.width()
+            heads.append(
+                TaskHead(
+                    name=name,
+                    task=task,
+                    start=start,
+                    stop=stop,
+                    target_start=target_start,
+                    target_stop=target_stop
+                )
+            )
+            start = stop
+
+        return TaskLayout(heads=tuple(heads))
 
     ### READ PLANNING
 

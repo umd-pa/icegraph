@@ -41,7 +41,7 @@ class Model(Component[C], ABC):
 
     def on_preload(self, state_dict: Mapping[str, Any]) -> None:
         # grab offsets from the checkpoint so out_layout resolves at
-        # construction time without a contract
+        # construction time without the decode service
         offsets = state_dict.get("_out_offsets")
         if offsets is not None:
             self.register_buffer("_out_offsets", offsets.cpu())
@@ -102,28 +102,9 @@ class Model(Component[C], ABC):
             out_offsets = self.load_buffer("_out_offsets", allow_none=True)
 
             if out_offsets is None:
-                contract = self._ctx.contract
-                if contract is None:
-                    raise RuntimeError(
-                        f"{type(self).__name__} could not resolve 'out_offsets': a contract "
-                        f"has not been provided and no 'out_offsets' was loaded from the state dict. "
-                        f"Either load a checkpoint that contains 'out_offsets', "
-                        f"or provide a contract."
-                    )
-
-                out_offsets = contract.kwargs.get("out_offsets")
-
-                # ensure offset was provided
-                if out_offsets is None:
-                    raise ValueError(
-                        "Model requires output offsets provided in the contract under 'kwargs.out_offsets'."
-                    )
-
-                # ensure correct type
-                if not isinstance(out_offsets, Tensor):
-                    raise TypeError(
-                        f"Offsets must be of type {Tensor.__name__}, got {type(out_offsets).__name__}."
-                    )
+                # the decode service lays the targets out in the model output
+                decoder = self._ctx.services.require("decode", required_by=type(self))
+                out_offsets = decoder.get_task_layout().out_offsets
 
                 self.register_buffer("_out_offsets", out_offsets)
 
@@ -172,9 +153,6 @@ class Model(Component[C], ABC):
                 f"Model output must satisfy shape[1] == out_channels, "
                 f"got shape[1]={out.shape[1]} and out_channels={self.out_channels}"
             )
-
-        # run contract validator
-        self._run_forward_validator(out)
 
         # build segmented output
         return SegmentedTensor(data=out, layout=self.out_layout)

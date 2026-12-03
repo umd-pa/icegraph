@@ -14,7 +14,6 @@ import yaml
 from .services import ServiceManager
 from .status import Status, StatusEvent
 from .components import ComponentManager
-from .policy import Policy, PolicyFactory, PolicyContext
 from .config import EngineConfig
 from .callbacks import CallbackManager, StatusContext
 
@@ -28,7 +27,6 @@ class Engine(ABC, Generic[C]):
 
     # built by setup()
     services:   ServiceManager
-    policy:     Policy | None
     components: ComponentManager
 
     def __init__(self, config: C) -> None:
@@ -107,20 +105,12 @@ class Engine(ABC, Generic[C]):
         self.services.setup()
 
     def _setup_components(self) -> None:
-        """Build the policy, then the components it issues contracts to."""
-        self.policy = None
-        if self.config.policy is not None:
-            self.policy = PolicyFactory.create(self.config.policy.name, **self.config.policy.kwargs)
-
-            # attach the adapter
-            self.policy.attach(PolicyContext(services=self.services, status=self.status))
-
+        """Build the components."""
         self.components = ComponentManager.from_config(
             self.config.components.as_mapping(),
             services=self.services,
             status=self.status,
             debug=self.config.debug,
-            policy=self.policy,
             state_dicts=self._state_dicts
         )
 

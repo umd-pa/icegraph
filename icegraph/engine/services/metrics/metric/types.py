@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from icegraph.common.plugins import PluginContext
+
+if TYPE_CHECKING:
+    from icegraph.engine.services.decode.tasks import TaskLayout
 
 __all__ = ["MetricContext"]
 
 
 @dataclass(frozen=True)
 class MetricContext(PluginContext):
-    pass
+    # how the model output is split between the targets, and the task that trains each one
+    task_layout: TaskLayout

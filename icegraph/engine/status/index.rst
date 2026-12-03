@@ -18,7 +18,7 @@ slot can be left out.
    status:
      profile_flops: true
 
-Services, components and the policy reach it through ``status`` on their context.
+Services and components reach it through ``status`` on their context.
 To report active work:
 
 .. code-block:: python

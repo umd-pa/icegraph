@@ -15,7 +15,6 @@ from .factory import ComponentFactoryBase
 
 # import each built in component
 from .edges import EdgeBuilder, EdgeBuilderFactory
-from .loss import LossFunction, LossFactory
 from .model import Model, ModelFactory
 from .normalizer import Normalizer, NormalizerFactory
 from .optimizer import Optimizer, OptimizerFactory
@@ -24,8 +23,6 @@ from .transformer import Transformer, TransformerFactory
 if TYPE_CHECKING:
     from ..services import ServiceManager
     from ..status import Status
-
-    from icegraph.engine.policy import Policy
 
     from ..engine import Engine, EngineConfig
 
@@ -40,7 +37,6 @@ _BUILD_ORDER: tuple[ComponentKind, ...] = (
     ComponentKind.TRANSFORMER,
     ComponentKind.NORMALIZER,
     ComponentKind.EDGES,
-    ComponentKind.LOSS,
     ComponentKind.OPTIMIZER,
 )
 
@@ -63,8 +59,6 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
 
     @overload
     def require(self, component: Literal[ComponentKind.EDGES], *, required_by: type[Any] | None = None) -> EdgeBuilder[Any]: ...
-    @overload
-    def require(self, component: Literal[ComponentKind.LOSS], *, required_by: type[Any] | None = None) -> LossFunction[Any]: ...
     @overload
     def require(self, component: Literal[ComponentKind.MODEL], *, required_by: type[Any] | None = None) -> Model[Any]: ...
     @overload
@@ -110,8 +104,7 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
             ComponentKind.NORMALIZER: NormalizerFactory,
             ComponentKind.TRANSFORMER: TransformerFactory,
             ComponentKind.EDGES: EdgeBuilderFactory,
-            ComponentKind.OPTIMIZER: OptimizerFactory,
-            ComponentKind.LOSS: LossFactory
+            ComponentKind.OPTIMIZER: OptimizerFactory
         }[kind]
 
     @classmethod
@@ -121,7 +114,6 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
             services: ServiceManager,
             status: Status,
             debug: bool,
-            policy: Policy | None = None,
             state_dicts: dict[str, dict[str, Any]] | None = None
     ) -> ComponentManager:
         # iteratively construct manager
@@ -158,7 +150,6 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
                     services=services,
                     status=status,
                     components=components,
-                    contract=policy.get_contract_for(kind) if policy is not None else None,
                     debug=debug
                 )
                 component.attach(ctx)

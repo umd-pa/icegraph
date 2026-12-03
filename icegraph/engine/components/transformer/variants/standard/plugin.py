@@ -11,7 +11,6 @@ from torch import Tensor
 
 from icegraph.common.transforms import Space
 from icegraph.common.data import DataRole, ColumnarRole
-from icegraph.common.tensors import SegmentedTensor
 from icegraph.engine.components.transformer import Transformer
 from icegraph.engine.components.transformer.types import TransformerSpec
 
@@ -44,11 +43,8 @@ class StandardTransformer(Transformer[TransformerConfig]):
         return TransformerConfig(**config)
 
     def _build_spec_list(self, role: ColumnarRole) -> list[TransformerSpec]:
-        # data service
-        decoder = self._ctx.services.require("decode", required_by=type(self))
-
-        # load directly from decoder for init time construction
-        segment_layout = decoder.get_segment_layout(role, self.device)
+        # layout of the columns this transformer maps, for init time construction
+        segment_layout = self.mapped_layout(role)
 
         # pull offsets and name from segment layout
         names = segment_layout.names
@@ -118,8 +114,8 @@ class StandardTransformer(Transformer[TransformerConfig]):
 
         return mapping
 
-    def transform(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
-        out = t.data.clone()
+    def transform(self, data: Tensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
+        out = data.clone()
 
         # load log_base buffer
         log_base = self.log_base(role)

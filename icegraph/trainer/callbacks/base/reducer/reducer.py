@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Generic, TypeVar, final
+from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar, final
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 
@@ -12,6 +12,7 @@ from torch import Tensor
 
 from icegraph.trainer.callbacks import TrainerCallback
 from icegraph.common.data import Split
+from icegraph.common.engine import TaskKind
 
 if TYPE_CHECKING:
     from icegraph.trainer import Trainer
@@ -49,7 +50,12 @@ class Reducer(TrainerCallback, ABC, Generic[S, T]):
     Groups only exist once a row has been routed to them, so ``finalize`` never
     sees a group that received no data. A reducer whose ``project`` returns bare
     rows places everything in group ``0``.
+
+    A reducer that sets ``kind`` only sees the targets whose task has that kind.
     """
+
+    # the kind of target this reducer reads, None means it reads every target
+    kind: ClassVar[TaskKind | None] = None
 
     _ctx:       context.InitContext
     _states:    dict[str, dict[int, S]]
@@ -164,7 +170,14 @@ class Reducer(TrainerCallback, ABC, Generic[S, T]):
         if not trainer.state.is_main_process() or trainer.split not in Split.eval():
             return
 
-        for out, label in zip(ctx.out, ctx.out.names, strict=True):
+        heads = trainer.task_layout.heads
+        kind = type(self).kind
+
+        for head, out, label in zip(heads, ctx.out, ctx.out.names, strict=True):
+            # skip targets this reducer cannot read
+            if kind is not None and head.task.kind != kind:
+                continue
+
             self.update(ctx.batch, out, label)
 
     def on_validation_end(self, ctx: context.ValidationEndContext) -> None:

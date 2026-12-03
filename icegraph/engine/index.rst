@@ -7,11 +7,10 @@ The **engine** is the subsystem that executes a run. The two currently implement
 structure described here.
 
 An engine is constructed from a configuration file (YAML, JSON, or TOML). From its
-configuration it assembles five subsystems:
+configuration it assembles four subsystems:
 
 * **Status** records tasks and their progress, throughput, and handles logs.
 * **Services** supply shared, run-scoped capabilities and data.
-* **Policy** defines the task and the contracts each component must satisfy.
 * **Components** are the configurable building blocks of the model.
 * **Callbacks** observe and extend the run through lifecycle hooks.
 
@@ -24,6 +23,5 @@ wrapped for distributed, multi-rank execution without changing their configurati
 
    status/index
    services/index
-   policy/index
    components/index
    callbacks/index

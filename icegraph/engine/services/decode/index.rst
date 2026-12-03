@@ -15,7 +15,8 @@ themselves selectable plugins.
    services:
      decode:
        features: []
-       targets:  [ sim ]
+       targets:
+         sim: { name: classification, kwargs: {} }
        auxiliary: []
        keymap:
          truth: targets
@@ -35,6 +36,9 @@ observed label values. The :doc:`record decoder <records/index>` reads a columna
 block of records and decodes its columns (such as ``features``, ``targets``, etc)
 into flat tensors.
 
+Each target also selects a :doc:`task <tasks/index>`, which decides how that target
+is trained.
+
 Configuration
 -------------
 
@@ -51,9 +55,9 @@ Configuration
      - list[str]
      - ``[]``
    * - ``targets``
-     - Column names used as training targets.
-     - list[str]
-     - ``[]``
+     - Column names used as training targets, each mapped to its task.
+     - mapping
+     - ``{}``
    * - ``auxiliary``
      - Extra columns to decode but exclude from the loss (useful for plotting and
        analysis).
@@ -86,3 +90,4 @@ Sub-slots
 
    attrs/index
    records/index
+   tasks/index

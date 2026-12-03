@@ -12,6 +12,7 @@ from torch import Tensor
 
 # local package
 from icegraph.common.data import DataRole
+from icegraph.common.engine import TaskKind
 from icegraph.common.transforms import Space
 from icegraph.renderer import Histogram2D
 from icegraph.common.histogram import Histogram
@@ -33,6 +34,7 @@ logger = logging.getLogger(__name__)
 class PPositiveAuxPlotter(BHistogramReducer):
     """One-vs-rest ``p(y = c | x)`` against the auxiliary column named by the ``column`` kwarg, one heatmap per class."""
     ndim: ClassVar[int] = 2
+    kind: ClassVar[TaskKind | None] = TaskKind.CLASSIFICATION
 
     @override
     def default_axis_layout(self) -> AxisLayout:

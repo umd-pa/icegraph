@@ -3,15 +3,16 @@
 
 from __future__ import annotations
 
-from typing import TypeVar, final, Any
+from typing import TypeVar, final
 from abc import abstractmethod, ABC
 import dataclasses
-from functools import cached_property
 
+import numpy as np
 import torch
 from torch import Tensor
 
-from icegraph.common.data import ColumnarRole, DataRole
+from icegraph.statistics import StatisticService
+from icegraph.common.data import ColumnarRole, DataRole, Split
 from icegraph.common.tensors import SegmentedTensor
 
 from ..component import Component
@@ -27,57 +28,80 @@ class Normalizer(Component[C], ABC):
     def _internal_build_after_user(self) -> None:
         super()._internal_build_after_user()
 
-        # -1 = unresolved, 0 = False, 1 = True
-        self.register_buffer("_norm_targets", torch.tensor(-1, dtype=torch.long))
-        self._norm_targets: Tensor
+        # the target columns that get normalized, and the model output columns that predict them
+        # both are resolved from the decode service on first use, or loaded from a checkpoint
+        self.register_dynamic_buffer("_norm_target_index", None)
+        self.register_dynamic_buffer("_norm_out_index", None)
 
-    @cached_property
-    def norm_targets(self) -> bool:
-        value = int(self._norm_targets.item())
-        if value in (0, 1):
-            return bool(value)
+    def norm_columns(self, *, inverse: bool) -> Tensor:
+        """
+        Columns of a target tensor that this normalizer maps.
 
-        contract = self._ctx.contract
-        if contract is None:
-            raise RuntimeError(
-                f"{type(self).__name__} could not resolve 'norm_targets' flag: a contract "
-                f"has not been provided and no 'norm_targets' was loaded from the state dict. "
-                f"Either load a checkpoint that contains 'norm_targets', "
-                f"or provide a contract."
-            )
+        Only targets whose task asks for normalization are mapped. The forward pass
+        maps target columns. The inverse pass maps model output, so it uses the
+        output columns that predict those targets.
+        """
+        name = "_norm_out_index" if inverse else "_norm_target_index"
 
-        norm_targets = contract.kwargs.get("norm_targets")
-        if not isinstance(norm_targets, bool):
-            raise RuntimeError(
-                f"{type(self).__name__} could not resolve 'norm_targets': "
-                f"contract.kwargs.get('norm_targets') should return bool, got {type(norm_targets).__name__}."
-            )
+        index = self.load_buffer(name, allow_none=True)
 
-        # write back so the resolved value gets serialized
-        self._norm_targets.fill_(int(norm_targets))
-        return norm_targets
+        # if not built, build both
+        if index is None:
+            decoder = self._ctx.services.require("decode", required_by=type(self))
+            normalized = decoder.get_task_layout().normalized()
 
-    def _load_from_state_dict(self, *args: Any, **kwargs: Any) -> None:
-        # the buffer may change on load, drop any cached values beforehand
-        vars(self).pop("norm_targets", None)
-        super()._load_from_state_dict(*args, **kwargs)
+            self.register_buffer("_norm_target_index", normalized.target_index.to(self.device))
+            self.register_buffer("_norm_out_index", normalized.out_index.to(self.device))
+
+            index = self.load_buffer(name)
+
+        return index
+
+    def mapped_stats(self, role: ColumnarRole) -> StatisticService:
+        """
+        Training statistics of the columns this normalizer maps for a role.
+
+        For targets, these are only the columns of targets whose task asks for normalization.
+        """
+        decoder = self._ctx.services.require("decode", required_by=type(self))
+
+        # only want training stats, we don't care about val or test
+        stats = decoder.get_stats(Split.TRAIN, role)
+
+        if role != DataRole.TARGETS:
+            return stats
+
+        # keep only the normalized target columns
+        # filter a copy, since the decoder caches its statistics
+        mask = np.zeros(stats.num_columns(), dtype=bool)
+        mask[decoder.get_task_layout().normalized().target_index.numpy()] = True
+
+        return stats.copy().filter_to(mask)
 
     @final
     @torch.no_grad()
     def forward(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool = False) -> SegmentedTensor:
         """Forward pass through the normalizer."""
-        # skip if norm is not required for targets
+        data = t.data
+
+        # for targets, only the columns of targets whose task asks for normalization are mapped
+        index: Tensor | None = None
         if role == DataRole.TARGETS:
-            if not self.norm_targets:
+            index = self.norm_columns(inverse=inverse)
+
+            # skip if no target is normalized
+            if index.numel() == 0:
                 return t
 
-        out = self.normalize(t, role, inverse=inverse)
+            data = data.index_select(1, index)
+
+        out = self.normalize(data, role, inverse=inverse)
 
         # internal validation
-        if out.shape != t.data.shape:
+        if out.shape != data.shape:
             raise ValueError(
                 f"Normalizer is a value map only, tensors cannot be reshaped. "
-                f"Expected shape {t.data.shape}, got {out.shape}"
+                f"Expected shape {data.shape}, got {out.shape}"
             )
 
         # only check in debug mode, since this forces a sync
@@ -86,7 +110,7 @@ class Normalizer(Component[C], ABC):
 
             # if the output is NaN due to a NaN target, not an error
             if role == DataRole.TARGETS:
-                produced &= torch.isfinite(t.data)
+                produced &= torch.isfinite(data)
 
             if produced.any():
                 raise ValueError(
@@ -95,11 +119,12 @@ class Normalizer(Component[C], ABC):
                     f"(e.g. log of non-positive values)."
                 )
 
-        # run contract validator
-        self._run_forward_validator(out)
+        # put the mapped target columns back in place
+        if index is not None:
+            out = t.data.index_copy(1, index, out)
 
         return dataclasses.replace(t, data=out)
 
     @abstractmethod
-    def normalize(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
+    def normalize(self, data: Tensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
         ...

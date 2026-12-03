@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
-from typing import TypeVar, Any, Iterator
+from typing import TypeVar, Any, Iterator, ClassVar
 from abc import ABC
 
 from torch import Tensor
 
+from icegraph.common.engine import TaskKind
 from icegraph.common.tensors import SegmentedTensor
 
 from ...metric import Metric
@@ -27,7 +28,8 @@ class ClassificationMetric(Metric[C, S], ABC):
 
     A classification metric reads each head's columns as scores over that head's
     classes and its single target column as a class index, the layout the
-    multiclass policy produces. Heads are ragged so the family walks them
+    classification task produces. It only reads targets trained by a task of the
+    classification kind. Heads are ragged so the family walks them
     one at a time rather than working across the packed
     row, and :meth:`heads` is the shared entry point that pairs a head's scores
     with its labels and rejects a target block that is not one column per head.
@@ -39,6 +41,8 @@ class ClassificationMetric(Metric[C, S], ABC):
     and needs no configuration. Anything that reads the distribution itself takes
     a ``from_logits`` option and normalizes through :meth:`probabilities`.
     """
+
+    kind: ClassVar[TaskKind | None] = TaskKind.CLASSIFICATION
 
     @classmethod
     def validate_config(cls, config: dict[str, Any]) -> Any:

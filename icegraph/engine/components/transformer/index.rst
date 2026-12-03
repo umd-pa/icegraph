@@ -42,11 +42,13 @@ Registering a new transformer
 A transformer is a subclass of ``Transformer`` that declares a ``name`` and
 ``version`` and implements two methods:
 
-``transform(self, t, /, role, *, inverse) -> Tensor``
-   Map the values of ``t`` for the given column ``role``, returning a tensor of the
-   **same shape**; undo the mapping when ``inverse`` is ``True``.
+``transform(self, data, /, role, *, inverse) -> Tensor``
+   Map the values of ``data`` for the given column ``role``, returning a tensor of the
+   **same shape**; undo the mapping when ``inverse`` is ``True``. For targets,
+   ``data`` holds only the columns of targets whose task asks for normalization.
 ``_build_spec_list(self, role) -> list[TransformerSpec]``
-   Describe, per column, which space applies. The base caches this and wraps
+   Describe, per column, which space applies. ``mapped_layout(role)`` gives the
+   names and widths of the columns to describe. The base caches this and wraps
    ``transform`` with shape and finiteness checks.
 
 .. code-block:: python
@@ -56,7 +58,6 @@ A transformer is a subclass of ``Transformer`` that declares a ``name`` and
    from torch import Tensor
 
    from icegraph.common.data import ColumnarRole
-   from icegraph.common.tensors import SegmentedTensor
    from icegraph.engine.components.transformer import Transformer, TransformerFactory
    from icegraph.engine.components.transformer.types import TransformerSpec
 
@@ -73,8 +74,8 @@ A transformer is a subclass of ``Transformer`` that declares a ``name`` and
        def build(self) -> None:
            ...
 
-       def transform(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
-           ...  # return the mapped values, same shape as t.data
+       def transform(self, data: Tensor, /, role: ColumnarRole, *, inverse: bool) -> Tensor:
+           ...  # return the mapped values, same shape as data
 
        def _build_spec_list(self, role: ColumnarRole) -> list[TransformerSpec]:
            ...

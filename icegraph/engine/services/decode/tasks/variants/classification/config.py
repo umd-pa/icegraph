@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from icegraph.engine.components.loss.types import ReductionType
+from ...types import ReductionType
 
-__all__ = ["CrossEntropyConfig"]
+__all__ = ["ClassificationConfig"]
 
 
-class CrossEntropyConfig(BaseModel):
+class ClassificationConfig(BaseModel):
     reduction:          ReductionType       = "mean"
-    weight:             list[float] | None  = None
+    weight:             list[float] | None  = None  # one weight per class
     ignore_index:       int                 = -100
     label_smoothing:    float               = Field(default=0.0, ge=0.0, le=1.0)

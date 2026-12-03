@@ -47,6 +47,8 @@ dataset-wide attributes) as keyword arguments. Register it with
    The record keys belonging to a split.
 ``_extract_stats(self, split, role, *, attrs, global_attrs) -> StatisticService``
    The statistics for a split and role.
+``_extract_classlist(self, column, *, attrs, global_attrs) -> list[int]``
+   Every class index recorded for a column across the whole dataset.
 ``_extract_count_by_weight_group(self, *, attrs, global_attrs) -> dict[str, int]``
    The record count per weight group.
 
@@ -88,6 +90,9 @@ dataset-wide attributes) as keyword arguments. Register it with
            ...
 
        def _extract_stats(self, split: int, role: str, *, attrs: Attrs, global_attrs: GlobalAttributes) -> StatisticService:
+           ...
+
+       def _extract_classlist(self, column: str, *, attrs: Attrs, global_attrs: GlobalAttributes) -> list[int]:
            ...
 
        def _extract_count_by_weight_group(self, *, attrs: Attrs, global_attrs: GlobalAttributes) -> dict[str, int]:

@@ -2,5 +2,6 @@
 # Developed by Taylor St Jean
 
 from .components import ComponentKind
+from .tasks import TaskKind
 
-__all__ = ["ComponentKind"]
+__all__ = ["ComponentKind", "TaskKind"]

@@ -43,10 +43,11 @@ Subclasses
 
 The two families differ in what they read. A regression metric compares the model
 output against a continuous target columnwise, while a classification metric reads a
-head's columns as class scores and its single target column as a class index. A
-run should select from the family matching its :doc:`policy
-<../../../policy/index>`. Pointing a classification metric at continuous targets
-raises rather than reporting a meaningless number.
+head's columns as class scores and its single target column as a class index. Each
+family only reads the targets whose :doc:`task <../../decode/tasks/index>` has the
+matching ``kind``, so a run that mixes regression and classification targets can
+select metrics from both families. A target that a metric does not read has no value
+(``None``) for that metric.
 
 Variants
 --------
@@ -75,6 +76,10 @@ below. Register it with ``MetricFactory``.
    Merge two accumulators (associative, with ``initial()`` as identity).
 ``finalize(self, state) -> HeadValues``
    Resolve the accumulator to per-head values, one tuple entry per head.
+``kind``
+   Optional class attribute. The ``TaskKind`` of the targets the metric reads. When
+   set, ``update_state`` and ``finalize`` only see those targets. Defaults to
+   ``None``, which reads every target.
 
 .. code-block:: python
 

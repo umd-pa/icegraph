@@ -18,7 +18,7 @@ from icegraph.common.record import GlobalAttributes, Attributes, validate_attrs
 from ...decoder import AttributeDecoder
 
 from .config import StandardAttributeDecoderConfig
-from .schema import ColumnMetadata, GlobalColumns, SplitMap, Stats
+from .schema import ColumnMetadata, GlobalColumns, SplitMap, Stats, LocalColumns, ColumnUnique
 
 __all__ = ["StandardAttributeDecoder"]
 
@@ -124,3 +124,31 @@ class StandardAttributeDecoder(AttributeDecoder[StandardAttributeDecoderConfig])
 
         # merge and return using functools reduce
         return reduce(add, stats, first)  # type: ignore[args]
+
+    @staticmethod
+    def _shard_classlist(attr: Attributes, column: str) -> list[int]:
+        columns = validate_attrs(
+            LocalColumns, attr[AttributeDomain.LOCAL], source=f"shard ID={attr.shard_id}"
+        ).columns
+
+        metadata = columns.get(column)
+
+        if metadata is None:
+            raise KeyError(
+                f"Local attribute 'columns.{column}' not found in shard ID={attr.shard_id}."
+            )
+
+        return validate_attrs(
+            ColumnUnique, metadata, source=f"shard ID={attr.shard_id}, column '{column}'"
+        ).unique
+
+    def _extract_classlist(
+            self, column: str, *,
+            attrs: Callable[[], Iterator[Attributes]], global_attrs: GlobalAttributes
+    ) -> list[int]:
+        # each shard only records the classes it contains, so take the union over all shards
+        classes: set[int] = set()
+        for attr in attrs():
+            classes.update(self._shard_classlist(attr, column))
+
+        return sorted(classes)

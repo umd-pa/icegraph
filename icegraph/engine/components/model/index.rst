@@ -25,10 +25,11 @@ How it Works
 
 A model receives a node feature tensor, an edge index, optional edge attributes,
 and a batch assignment vector, and returns one row of outputs per graph. The
-number of input channels is resolved from the :doc:`decode service
-<../../services/decode/index>` and the number of output channels from the task
-contract issued by the :doc:`policy <../../policy/index>`, so the same architecture
-adapts to different feature sets and tasks without manual wiring. The base class
+number of input channels and the number of output channels are both resolved from
+the :doc:`decode service <../../services/decode/index>`. The output channels come
+from its task layout, where each target's :doc:`task
+<../../services/decode/tasks/index>` sets how many columns that target needs. The
+same architecture adapts to different feature sets and tasks without manual wiring. The base class
 validates the output width and wraps the result; a variant supplies only the
 forward computation.
 

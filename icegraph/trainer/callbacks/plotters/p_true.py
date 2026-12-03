@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from typing_extensions import override
 from collections.abc import Mapping
 
@@ -11,7 +11,7 @@ import torch
 from torch import Tensor
 
 # local package
-from icegraph.common.transforms import Space
+from icegraph.common.engine import TaskKind
 from icegraph.renderer import Histogram1D
 from icegraph.common.histogram import Histogram
 
@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 class PTruePlotter(BHistogramReducer):
+    kind: ClassVar[TaskKind | None] = TaskKind.CLASSIFICATION
 
     @override
     def default_axis_layout(self) -> AxisLayout:
@@ -48,7 +49,8 @@ class PTruePlotter(BHistogramReducer):
         target = batch.targets.block([label])  # this head's target
 
         # get probability assigned to the correct class
-        probs = out.softmax(dim=-1).gather(dim=1, index=target)
+        # targets are float32, so the class index is cast to an integer for gather
+        probs = out.softmax(dim=-1).gather(dim=1, index=target.long())
 
         # group by target class
         return probs, target.squeeze(1)

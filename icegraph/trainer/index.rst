@@ -22,7 +22,7 @@ A trainer is built from a configuration and run with ``execute``; see the
 Configuration
 -------------
 
-The trainer configuration is an engine configuration (``services``, ``policy``, and
+The trainer configuration is an engine configuration (``services`` and
 ``components``) plus a few run-level keys:
 
 .. list-table::
@@ -49,15 +49,16 @@ The trainer configuration is an engine configuration (``services``, ``policy``, 
 It uses the :doc:`state <../engine/services/state/index>`, :doc:`record
 <../engine/services/record/index>`, :doc:`data <../engine/services/data/index>`,
 :doc:`metrics <../engine/services/metrics/index>`, and :doc:`decode
-<../engine/services/decode/index>` services, a :doc:`policy <../engine/policy/index>`,
-and the full set of :doc:`components <../engine/components/index>` (model,
-transformer, normalizer, optimizer, loss).
+<../engine/services/decode/index>` services, and the full set of :doc:`components
+<../engine/components/index>` (model, transformer, normalizer, edges, optimizer).
 
 How it works
 ------------
 
 Each epoch runs the training split, updating the model through the optimizer against
-the loss. Every ``val_interval`` epochs the trainer runs the validation split, where
+the loss. The loss is the sum of the losses of the targets, and each target's
+:doc:`task <../engine/services/decode/tasks/index>` computes the loss for its own part
+of the model output. Every ``val_interval`` epochs the trainer runs the validation split, where
 it computes metrics and serves predictions to callbacks but performs no weight
 updates. A final test pass evaluates the trained model. The run is reproducible
 through the state service's seed, and can be scaled across ranks with the

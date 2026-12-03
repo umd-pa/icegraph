@@ -5,7 +5,9 @@ A group of :doc:`trainer callbacks <../index>` that accumulate model predictions
 over the validation and test splits and render diagnostic plots to the run's output
 directory. Each is registered with a ``CallbackSpec`` like any other callback, and
 they accept optional keyword arguments (such as a map of class indices to display
-names for the classification plots).
+names for the classification plots). A regression plot only draws targets trained by
+a regression :doc:`task <../../../engine/services/decode/tasks/index>`, and a
+classification plot only draws targets trained by a classification task.
 
 Regression plots:
 
@@ -56,6 +58,9 @@ for each head. A new plotter subclasses ``BHistogramReducer`` (continuous axes) 
   training statistics for a role (``ctx.get_stats(role)``) and a column's index
   within them (``ctx.physical_index(column, role)``).
 * ``emit(trainer, artifacts, label)``: render the named histograms for ``label``.
+
+A plotter may also set the class attribute ``kind`` to a ``TaskKind``. It then only
+sees the targets whose task has that kind. The default, ``None``, sees every target.
 
 .. code-block:: python
 

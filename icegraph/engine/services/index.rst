@@ -1,11 +1,10 @@
 Services
 ========
 
-**Services** supply the shared, run-scoped capabilities and data that components,
-the policy, and the engine itself draw on. Where a component computes a value, a
-service provides a resource: the decoded records and dataset statistics, the
+**Services** supply the shared, run-scoped capabilities and data that components
+and the engine itself draw on. Services provide a resource: the decoded records and dataset statistics, the
 process state such as device, seed, and rank, the backing record store, the
-batched data loaders, and the metric computations. Components request the services
+batched data loaders, and the metric computations. Components and Engines request the services
 they need by name.
 
 Each service is configured under its own key in the ``services`` section. The

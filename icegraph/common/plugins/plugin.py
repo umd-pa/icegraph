@@ -19,9 +19,6 @@ class Plugin(Generic[C, X], ABC):
     name: ClassVar[str]
     version: ClassVar[int]
 
-    # compatibility, empty indicates full compatibility
-    compatible: ClassVar[tuple[str, ...]] = tuple()
-
     _ctx: X
 
     def __init__(self, config: C) -> None:
