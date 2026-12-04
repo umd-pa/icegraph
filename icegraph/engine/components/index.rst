@@ -6,10 +6,9 @@ assembles for a run. They are selected under the ``components`` section of the
 engine configuration, one per kind:
 
 * **model**, the GNN itself
-* **transformer**, which applies per-feature value transforms such as a
-  logarithmic or inverse-hyperbolic-sine mapping
-* **normalizer**, which rescales feature and target tensors into a conditioned
-  range
+* **bijector**, which maps feature and target values in ways that can be undone: a
+  per-feature value transform, such as a logarithmic mapping, and a normalization
+  into a conditioned range
 * **edges**, which builds graph connectivity on the accelerator from node feature
   columns
 * **optimizer**, the optimization algorithm that updates model weights
@@ -26,7 +25,6 @@ A component tracks the device it currently occupies.
    :caption: Component Categories
 
    model/index
-   transformer/index
-   normalizer/index
+   bijector/index
    edges/index
    optimizer/index

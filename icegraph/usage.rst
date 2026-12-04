@@ -190,8 +190,8 @@ The configuration assembles the run from :doc:`services <engine/services/index>`
 
    components:
      model:       { name: gcn, kwargs: { hidden_layers: 4, hidden_channels: 256 } }
-     transformer: { name: standard, kwargs: { transforms: {} } }
-     normalizer:  { name: zscore, kwargs: {} }
+     bijector:    { name: standard, kwargs: { transformer: { name: standard, kwargs: { transforms: {} } },
+                                              normalizer:  { name: zscore, kwargs: {} } } }
      optimizer:   { name: adam, kwargs: { lr: 0.0002, weight_decay: 0.00005 } }
 
 Callbacks

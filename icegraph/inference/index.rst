@@ -46,9 +46,8 @@ configuring it from scratch:
 
 It uses the :doc:`state <../engine/services/state/index>`, :doc:`record
 <../engine/services/record/index>`, :doc:`decode <../engine/services/decode/index>`,
-and :doc:`data <../engine/services/data/index>` services, and restores the model,
-normalizer, and transformer :doc:`components <../engine/components/index>` from the
-checkpoint.
+and :doc:`data <../engine/services/data/index>` services, and restores the model
+and bijector :doc:`components <../engine/components/index>` from the checkpoint.
 
 How it Works
 ------------

@@ -9,9 +9,8 @@ __all__ = ["ComponentKind"]
 
 
 class ComponentKind(StrEnum):
-    NORMALIZER  = "normalizer"
+    BIJECTOR    = "bijector"
     MODEL       = "model"
-    TRANSFORMER = "transformer"
     EDGES       = "edges"
     OPTIMIZER   = "optimizer"
 
@@ -26,4 +25,4 @@ class ComponentKind(StrEnum):
         The exporter writes the config and state of exactly these, so both sides
         of the round trip stay in step.
         """
-        return cls.MODEL, cls.NORMALIZER, cls.TRANSFORMER, cls.EDGES
+        return cls.MODEL, cls.BIJECTOR, cls.EDGES

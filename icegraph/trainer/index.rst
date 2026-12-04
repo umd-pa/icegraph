@@ -51,7 +51,7 @@ It uses the :doc:`state <../engine/services/state/index>`, :doc:`record
 :doc:`metrics <../engine/services/metrics/index>`, :doc:`decode
 <../engine/services/decode/index>`, and :doc:`tasks <../engine/services/tasks/index>`
 services, and the full set of :doc:`components
-<../engine/components/index>` (model, transformer, normalizer, edges, optimizer).
+<../engine/components/index>` (model, bijector, edges, optimizer).
 
 How it works
 ------------

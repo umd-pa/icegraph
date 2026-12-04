@@ -52,8 +52,8 @@ subclass implements only:
 
    from icegraph.common.transforms import Space
    from icegraph.statistics import StatisticService
-   from icegraph.engine.components.normalizer import NormalizerFactory
-   from icegraph.engine.components.normalizer.variants.affine.plugin import AffineNormalizer
+   from icegraph.engine.components.bijector.normalizer import NormalizerFactory
+   from icegraph.engine.components.bijector.normalizer.variants.affine.plugin import AffineNormalizer
 
    class RobustScale(AffineNormalizer):
        name: ClassVar[str] = "robust-scale"

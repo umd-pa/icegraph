@@ -15,6 +15,9 @@ Selected as ``name: unit-variance``. Takes no options.
 .. code-block:: yaml
 
    components:
-     normalizer:
-       name: unit-variance
-       kwargs: {}
+     bijector:
+       name: standard
+       kwargs:
+         normalizer:
+           name: unit-variance
+           kwargs: {}

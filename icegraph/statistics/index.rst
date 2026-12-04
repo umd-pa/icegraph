@@ -6,7 +6,7 @@ the framework relies on. A statistic is a streaming, per-column accumulator: it 
 folded over the data, merges with other accumulators, and resolves to a value on
 demand. The :doc:`stats processor <../data/processor/variants/stats/index>` uses
 these to summarize a dataset during processing, and the engine's :doc:`normalizer
-<../engine/components/normalizer/index>` reads the results back to build its
+<../engine/components/bijector/normalizer/index>` reads the results back to build its
 per-column scale and offset.
 
 Usage

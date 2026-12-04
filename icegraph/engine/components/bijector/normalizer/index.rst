@@ -1,13 +1,13 @@
 Normalizer
 ==========
 
-The **normalizer** is the :doc:`component <../index>` that rescales feature and
+The **normalizer** is the part of the :doc:`bijector <../index>` that rescales feature and
 target tensors into a numerically conditioned range before they reach the model,
 keeping input columns on comparable scales so optimization is well behaved. It alters
 tensor values without changing their
 shape, and it is invertible, so model predictions can be mapped back into the
 original units. A target is normalized only when its :doc:`task
-<../../services/tasks/task/index>` requests it: the regression task does unless
+<../../../services/tasks/task/index>` requests it: the regression task does unless
 ``norm_targets`` is turned off, and the classification task never does. The other
 target columns, and the model output columns of their targets, are left unchanged.
 A NaN target passes through as NaN.
@@ -15,14 +15,17 @@ A NaN target passes through as NaN.
 Usage
 -----
 
-The normalizer occupies the ``components.normalizer`` slot.
+Selected under ``components.bijector.kwargs.normalizer``.
 
 .. code-block:: yaml
 
    components:
-     normalizer:
-       name: zscore
-       kwargs: {}
+     bijector:
+       name: standard
+       kwargs:
+         normalizer:
+           name: zscore
+           kwargs: {}
 
 How it Works
 ------------
@@ -32,9 +35,9 @@ reads training-split statistics from the dataset computed during processing.
 The resolved parameters are stored as buffers
 on the component, so they are written into the checkpoint and reused unchanged at
 inference, guaranteeing that the same transform is applied during training and deployment.
-Which target columns are normalized, and which model output columns predict them, is
-resolved once and then retained, so a model reloaded from a checkpoint behaves
-consistently without its original configuration.
+The :doc:`bijector <../index>` works out which target columns are normalized, and
+which model output columns predict them. It does this once and keeps the result, so a
+model reloaded from a checkpoint behaves the same without its original configuration.
 
 Subclasses
 ----------
@@ -71,7 +74,7 @@ class drives both the forward and inverse passes through a single required metho
    from pydantic import BaseModel
 
    from icegraph.common.data import ColumnarRole
-   from icegraph.engine.components.normalizer import Normalizer, NormalizerFactory
+   from icegraph.engine.components.bijector.normalizer import Normalizer, NormalizerFactory
 
    class Config(BaseModel):
        ...  # declare and validate any options the normalizer accepts
@@ -95,6 +98,9 @@ class drives both the forward and inverse passes through a single required metho
 .. code-block:: yaml
 
    components:
-     normalizer:
-       name: my-normalizer
-       kwargs: {}
+     bijector:
+       name: standard
+       kwargs:
+         normalizer:
+           name: my-normalizer
+           kwargs: {}

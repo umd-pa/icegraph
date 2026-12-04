@@ -14,11 +14,10 @@ from .config import ComponentConfig
 from .factory import ComponentFactoryBase
 
 # import each built in component
+from .bijector import Bijector, BijectorFactory
 from .edges import EdgeBuilder, EdgeBuilderFactory
 from .model import Model, ModelFactory
-from .normalizer import Normalizer, NormalizerFactory
 from .optimizer import Optimizer, OptimizerFactory
-from .transformer import Transformer, TransformerFactory
 
 if TYPE_CHECKING:
     from ..services import ServiceManager
@@ -34,8 +33,7 @@ __all__ = ["ComponentManager"]
 
 _BUILD_ORDER: tuple[ComponentKind, ...] = (
     ComponentKind.MODEL,
-    ComponentKind.TRANSFORMER,
-    ComponentKind.NORMALIZER,
+    ComponentKind.BIJECTOR,
     ComponentKind.EDGES,
     ComponentKind.OPTIMIZER,
 )
@@ -58,15 +56,13 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
         return len(self._components)
 
     @overload
+    def require(self, component: Literal[ComponentKind.BIJECTOR], *, required_by: type[Any] | None = None) -> Bijector: ...
+    @overload
     def require(self, component: Literal[ComponentKind.EDGES], *, required_by: type[Any] | None = None) -> EdgeBuilder[Any]: ...
     @overload
     def require(self, component: Literal[ComponentKind.MODEL], *, required_by: type[Any] | None = None) -> Model[Any]: ...
     @overload
-    def require(self, component: Literal[ComponentKind.NORMALIZER], *, required_by: type[Any] | None = None) -> Normalizer[Any]: ...
-    @overload
     def require(self, component: Literal[ComponentKind.OPTIMIZER], *, required_by: type[Any] | None = None) -> Optimizer[Any]: ...
-    @overload
-    def require(self, component: Literal[ComponentKind.TRANSFORMER], *, required_by: type[Any] | None = None) -> Transformer[Any]:...
     @overload
     def require(self, component: ComponentKind, *, required_by: type[Any] | None = None) -> Component[Any]: ...
 
@@ -101,8 +97,7 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
     def _get_component_factory(kind: ComponentKind) -> type[ComponentFactoryBase[Component[Any]]]:
         return {
             ComponentKind.MODEL: ModelFactory,
-            ComponentKind.NORMALIZER: NormalizerFactory,
-            ComponentKind.TRANSFORMER: TransformerFactory,
+            ComponentKind.BIJECTOR: BijectorFactory,
             ComponentKind.EDGES: EdgeBuilderFactory,
             ComponentKind.OPTIMIZER: OptimizerFactory
         }[kind]

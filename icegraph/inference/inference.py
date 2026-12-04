@@ -9,10 +9,10 @@ from pathlib import Path
 import time
 
 import torch
-from torch import Tensor
 import numpy as np
 
 from icegraph.common.data import DataRole, GraphBatch
+from icegraph.common.tensors import SegmentedTensor
 from icegraph.common.engine import ComponentKind
 
 from icegraph.engine import Engine
@@ -70,7 +70,7 @@ class BatchInference(Engine[InferenceConfig]):
         return cls(InferenceConfig(**config), state_dicts=state["states"])
 
     @torch.no_grad()
-    def _process_batch(self, batch: GraphBatch) -> Tensor:
+    def _process_batch(self, batch: GraphBatch) -> SegmentedTensor:
         # pull from batch
         features    = batch.features
         index       = batch.batch
@@ -79,13 +79,13 @@ class BatchInference(Engine[InferenceConfig]):
         # build connectivity while the feature block still holds raw values
         edge_index, edge_attr = self.edges(features, batch=index, num_graphs=num_graphs)
 
-        features = self.transformer(features, DataRole.FEATURES)
-        features = self.normalizer(features, DataRole.FEATURES)
+        features = self.bijector.transform(features, DataRole.FEATURES)
+        features = self.bijector.normalize(features, DataRole.FEATURES)
 
         out = self.model(features, edge_index=edge_index, edge_attr=edge_attr, batch=index, num_graphs=num_graphs)
 
-        out = self.normalizer(out, DataRole.TARGETS, inverse=True)
-        out = self.transformer(out, DataRole.TARGETS, inverse=True)
+        out = self.bijector.normalize(out, DataRole.TARGETS, inverse=True)
+        out = self.bijector.transform(out, DataRole.TARGETS, inverse=True)
 
         return out
 
@@ -140,8 +140,7 @@ class BatchInference(Engine[InferenceConfig]):
         self.data           = self.services.require("data",     required_by=type(self))
 
         self.model          = self.components.require(ComponentKind.MODEL,          required_by=type(self))
-        self.normalizer     = self.components.require(ComponentKind.NORMALIZER,     required_by=type(self))
-        self.transformer    = self.components.require(ComponentKind.TRANSFORMER,    required_by=type(self))
+        self.bijector       = self.components.require(ComponentKind.BIJECTOR,       required_by=type(self))
         self.edges          = self.components.require(ComponentKind.EDGES,          required_by=type(self))
 
         # build the loader now, which also sets up the decoders it reads with

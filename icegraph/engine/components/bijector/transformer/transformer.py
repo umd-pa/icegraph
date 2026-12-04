@@ -13,11 +13,10 @@ from torch import Tensor
 
 from icegraph.common.tensors import SegmentedTensor, SegmentLayout
 from icegraph.common.data import ColumnarRole, DataRole
-from icegraph.common.engine import ComponentKind
 
-from ..component import Component
+from ...component import Component
 
-from .types import TransformerSpec
+from .types import TransformerSpec, TransformerContext
 
 __all__ = ["Transformer"]
 
@@ -26,15 +25,16 @@ C = TypeVar("C")
 
 
 class Transformer(Component[C], ABC):
+    # the bijector attaches this with a transformer context
+    _ctx: TransformerContext  # pyright: ignore[reportIncompatibleVariableOverride]
 
     def norm_columns(self, *, inverse: bool) -> Tensor:
         """
         Columns of a target tensor that this transformer maps.
 
-        These are the same columns the normalizer maps, so this pulls from the normalizer.
+        The bijector chooses these, and the normalizer maps the same columns.
         """
-        normalizer = self._ctx.components.require(ComponentKind.NORMALIZER, required_by=type(self))
-        return normalizer.norm_columns(inverse=inverse)  # type: ignore
+        return self._ctx.norm_columns(inverse=inverse)
 
     def mapped_layout(self, role: ColumnarRole) -> SegmentLayout:
         """

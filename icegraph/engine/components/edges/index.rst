@@ -43,8 +43,8 @@ The edge attributes come from the :doc:`edge weights <weight/index>` listed unde
 listed. ``ATTR`` is therefore the sum of the widths of every listed weight. The
 same weight may be listed more than once. With no weights listed, the edge attributes have shape ``[E, 0]``.
 
-The component runs **before** the transformer and the normalizer. Both rescale
-feature columns independently of one another, which would distort the metric a
+The component runs **before** the bijector. The bijector rescales feature columns
+independently of one another, which would distort the metric a
 neighbour search operates in, and a detector whose geometry is anisotropic would
 yield a materially different neighbour set once each axis had been standardized
 separately. The engine calls the edge builder while the feature block still holds

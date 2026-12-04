@@ -37,8 +37,7 @@ A model that reads edge attributes must be configured to accept the right number
 For example, the :doc:`GINE <../../model/variants/gine/index>` model's ``edge_channels`` must equal
 ``ATTR``.
 
-Edge weights run before the transformer and the normalizer, so they see the raw
-feature values.
+Edge weights run before the bijector, so they see the raw feature values.
 
 Variants
 --------

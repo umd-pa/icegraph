@@ -13,9 +13,8 @@ from torch import Tensor
 from icegraph.statistics import StatisticService
 from icegraph.common.transforms import Space
 from icegraph.common.data import DataRole, ColumnarRole
-from icegraph.common.engine import ComponentKind
 
-from icegraph.engine.components.normalizer import Normalizer
+from icegraph.engine.components.bijector.normalizer import Normalizer
 
 from .config import Config
 
@@ -70,8 +69,7 @@ class AffineNormalizer(Normalizer[Config], ABC):
         return offset
 
     def transformer_spec_list(self, role: ColumnarRole):  # type hinter can derive from transformer.spec_list so ignore
-        transformer = self._ctx.components.require(ComponentKind.TRANSFORMER, required_by=type(self))
-        return transformer.spec_list(role)
+        return self._ctx.specs(role)
 
     def _resolve(
             self,

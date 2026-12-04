@@ -15,6 +15,9 @@ Selected as ``name: minmax``. Takes no options.
 .. code-block:: yaml
 
    components:
-     normalizer:
-       name: minmax
-       kwargs: {}
+     bijector:
+       name: standard
+       kwargs:
+         normalizer:
+           name: minmax
+           kwargs: {}

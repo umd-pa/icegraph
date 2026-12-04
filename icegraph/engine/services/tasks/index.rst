@@ -3,8 +3,7 @@ Tasks
 
 The **task service** decides how each target is trained. It holds one
 :doc:`task <task/index>` per target and lays the targets out in the model output.
-The model, the normalizer, the transformer, the metrics, and the trainer's loss all
-read this layout.
+The model, the bijector, the metrics, and the trainer's loss all read this layout.
 
 Usage
 -----

@@ -11,8 +11,8 @@ from torch import Tensor
 
 from icegraph.common.transforms import Space
 from icegraph.common.data import DataRole, ColumnarRole
-from icegraph.engine.components.transformer import Transformer
-from icegraph.engine.components.transformer.types import TransformerSpec
+from icegraph.engine.components.bijector.transformer import Transformer
+from icegraph.engine.components.bijector.transformer.types import TransformerSpec
 
 from .factory import TransformerModuleFactory
 from .module import TransformerModule

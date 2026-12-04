@@ -53,9 +53,12 @@ Each ``SpaceSelection`` has:
 .. code-block:: yaml
 
    components:
-     transformer:
+     bijector:
        name: standard
        kwargs:
-         transforms:
-           charge: { space: log, base: 10 }
-           time:   { space: asinh, base: 10 }
+         transformer:
+           name: standard
+           kwargs:
+             transforms:
+               charge: { space: log, base: 10 }
+               time:   { space: asinh, base: 10 }

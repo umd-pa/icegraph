@@ -15,6 +15,9 @@ Selected as ``name: mean-centering``. Takes no options.
 .. code-block:: yaml
 
    components:
-     normalizer:
-       name: mean-centering
-       kwargs: {}
+     bijector:
+       name: standard
+       kwargs:
+         normalizer:
+           name: mean-centering
+           kwargs: {}

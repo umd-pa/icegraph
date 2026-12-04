@@ -1,8 +1,8 @@
 Transformer
 ===========
 
-The **transformer** is the :doc:`component <../index>` that applies a per-feature
-value-space transform before normalization, compressing the dynamic range of
+The **transformer** is the part of the :doc:`bijector <../index>` that applies a
+per-feature value-space transform before normalization, compressing the dynamic range of
 features that span many orders of magnitude (for example mapping a charge into log
 space). Like the :doc:`normalizer <../normalizer/index>` it is a pure, invertible
 value map: it changes values without changing tensor shape, and it transforms
@@ -11,16 +11,19 @@ targets only when the task requests it. A NaN target passes through as NaN.
 Usage
 -----
 
-The transformer occupies the ``components.transformer`` slot.
+Selected under ``components.bijector.kwargs.transformer``.
 
 .. code-block:: yaml
 
    components:
-     transformer:
+     bijector:
        name: standard
        kwargs:
-         transforms:
-           energy: { space: log, base: 10 }
+         transformer:
+           name: standard
+           kwargs:
+             transforms:
+               energy: { space: log, base: 10 }
 
 How it Works
 ------------
@@ -58,8 +61,8 @@ A transformer is a subclass of ``Transformer`` that declares a ``name`` and
    from torch import Tensor
 
    from icegraph.common.data import ColumnarRole
-   from icegraph.engine.components.transformer import Transformer, TransformerFactory
-   from icegraph.engine.components.transformer.types import TransformerSpec
+   from icegraph.engine.components.bijector.transformer import Transformer, TransformerFactory
+   from icegraph.engine.components.bijector.transformer.types import TransformerSpec
 
    from .config import MyTransformerConfig
 

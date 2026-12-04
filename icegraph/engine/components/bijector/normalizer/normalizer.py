@@ -15,7 +15,9 @@ from icegraph.statistics import StatisticService
 from icegraph.common.data import ColumnarRole, DataRole, Split
 from icegraph.common.tensors import SegmentedTensor
 
-from ..component import Component
+from ...component import Component
+
+from .types import NormalizerContext
 
 __all__ = ["Normalizer"]
 
@@ -24,38 +26,16 @@ C = TypeVar("C")
 
 
 class Normalizer(Component[C], ABC):
-
-    def _internal_build_after_user(self) -> None:
-        super()._internal_build_after_user()
-
-        # the target columns that get normalized, and the model output columns that predict them
-        # both are resolved from the decode service on first use, or loaded from a checkpoint
-        self.register_dynamic_buffer("_norm_target_index", None)
-        self.register_dynamic_buffer("_norm_out_index", None)
+    # the bijector attaches this with a normalizer context
+    _ctx: NormalizerContext  # pyright: ignore[reportIncompatibleVariableOverride]
 
     def norm_columns(self, *, inverse: bool) -> Tensor:
         """
         Columns of a target tensor that this normalizer maps.
 
-        Only targets whose task asks for normalization are mapped. The forward pass
-        maps target columns. The inverse pass maps model output, so it uses the
-        output columns that predict those targets.
+        The bijector chooses these, and the transformer maps the same columns.
         """
-        name = "_norm_out_index" if inverse else "_norm_target_index"
-
-        index = self.load_buffer(name, allow_none=True)
-
-        # if not built, build both
-        if index is None:
-            tasks = self._ctx.services.require("tasks", required_by=type(self))
-            normalized = tasks.get_task_layout().normalized()
-
-            self.register_buffer("_norm_target_index", normalized.target_index.to(self.device))
-            self.register_buffer("_norm_out_index", normalized.out_index.to(self.device))
-
-            index = self.load_buffer(name)
-
-        return index
+        return self._ctx.norm_columns(inverse=inverse)
 
     def mapped_stats(self, role: ColumnarRole) -> StatisticService:
         """

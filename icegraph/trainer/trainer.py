@@ -116,17 +116,17 @@ class Trainer(Engine[TrainerConfig]):
         num_graphs  = batch.num_graphs
 
         # build connectivity while the feature block still holds raw values:
-        # the transformer and normalizer rescale columns independently, which
+        # the bijector rescales columns independently, which
         # would distort the space the neighbour search runs in
         edge_index, edge_attr = self.edges(features, batch=index, num_graphs=num_graphs)
 
         # transform and normalize features on accelerator
-        features = self.transformer(features, DataRole.FEATURES)
-        features = self.normalizer(features, DataRole.FEATURES)
+        features = self.bijector.transform(features, DataRole.FEATURES)
+        features = self.bijector.normalize(features, DataRole.FEATURES)
 
         # transform and normalize the targets whose task asks for it, on accelerator
-        targets = self.transformer(targets, DataRole.TARGETS)
-        targets = self.normalizer(targets, DataRole.TARGETS)
+        targets = self.bijector.transform(targets, DataRole.TARGETS)
+        targets = self.bijector.normalize(targets, DataRole.TARGETS)
 
         # forward pass
         with torch.autocast(self.state.device.type, dtype=torch.bfloat16, enabled=self._amp):
@@ -157,8 +157,8 @@ class Trainer(Engine[TrainerConfig]):
         self.metrics.update(out.detach(), targets.detach(), split)  # use out and targets which are normalized
 
         # map the predictions of normalized targets back to target units
-        out = self.normalizer(out, DataRole.TARGETS, inverse=True)
-        out = self.transformer(out, DataRole.TARGETS, inverse=True)
+        out = self.bijector.normalize(out, DataRole.TARGETS, inverse=True)
+        out = self.bijector.transform(out, DataRole.TARGETS, inverse=True)
 
         # detach each tensor from autograd
         out = out.detach()
@@ -277,8 +277,7 @@ class Trainer(Engine[TrainerConfig]):
 
         self.model          = self.components.require(ComponentKind.MODEL,          required_by=type(self))
         self.optimizer      = self.components.require(ComponentKind.OPTIMIZER,      required_by=type(self))
-        self.normalizer     = self.components.require(ComponentKind.NORMALIZER,     required_by=type(self))
-        self.transformer    = self.components.require(ComponentKind.TRANSFORMER,    required_by=type(self))
+        self.bijector       = self.components.require(ComponentKind.BIJECTOR,       required_by=type(self))
         self.edges          = self.components.require(ComponentKind.EDGES,          required_by=type(self))
 
         # build each splits loader now, which also sets up the decoders it reads with

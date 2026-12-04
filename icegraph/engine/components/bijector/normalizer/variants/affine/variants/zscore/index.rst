@@ -16,6 +16,9 @@ Selected as ``name: zscore``. Takes no options.
 .. code-block:: yaml
 
    components:
-     normalizer:
-       name: zscore
-       kwargs: {}
+     bijector:
+       name: standard
+       kwargs:
+         normalizer:
+           name: zscore
+           kwargs: {}
