@@ -100,11 +100,8 @@ components:
   bijector:
     name: standard
     kwargs:
-      transformer:
-        name: standard
-        kwargs:
-          transforms:
-            bundle_multiplicity: { space: asinh, base: 10 }
+      transforms:
+        bundle_multiplicity: { space: asinh, base: 10 }
 
       normalizer:
         name: zscore

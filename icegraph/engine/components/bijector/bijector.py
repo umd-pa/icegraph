@@ -13,7 +13,7 @@ from icegraph.common.tensors import SegmentedTensor
 from ..component import Component
 
 from .config import BijectorConfig
-from .transformer import Transformer, TransformerFactory, TransformerContext
+from .transformer import Transformer, TransformerConfig, TransformerContext
 from .normalizer import Normalizer, NormalizerFactory, NormalizerContext
 
 __all__ = ["Bijector"]
@@ -26,12 +26,15 @@ class Bijector(Component[BijectorConfig]):
     It has two parts. The transformer maps each column into a value space, such as
     log space. The normalizer shifts and scales each column. Both parts map the same
     target columns, and this component chooses them.
+
+    The transformer is built in, and its options are set in this component's config.
+    The normalizer is a plugin.
     """
     name: ClassVar[str] = "standard"
     version: ClassVar[int] = 1
 
     # built by build()
-    _transformer:   Transformer[Any]
+    _transformer:   Transformer
     _normalizer:    Normalizer[Any]
 
     @classmethod
@@ -45,7 +48,9 @@ class Bijector(Component[BijectorConfig]):
         self.register_dynamic_buffer("_norm_out_index", None)
 
         # build each part here, so its buffers are saved and loaded with this component
-        self._transformer = TransformerFactory.create(self.config.transformer.name, **self.config.transformer.kwargs)
+        # the transformer is always the same class, built from the transforms in this config
+        # the normalizer is looked up by name
+        self._transformer = Transformer(TransformerConfig(transforms=self.config.transforms))
         self._normalizer = NormalizerFactory.create(self.config.normalizer.name, **self.config.normalizer.kwargs)
 
     def on_attach(self) -> None:

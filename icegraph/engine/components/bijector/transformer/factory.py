@@ -1,24 +1,20 @@
 # Copyright (c) 2025 University of Maryland and the IceCube Collaboration.
 # Developed by Taylor St Jean
 
-from typing import Any
+from __future__ import annotations
 
-# local package
-from icegraph.engine.components.factory import ComponentFactoryBase
+from icegraph.common.factory import Factory
 
-# local subpackage
-from .transformer import Transformer
+from .module import TransformerModule
 
-# implementations
-from . import variants
+from . import modules
 
-__all__ = ["TransformerFactory"]
+__all__ = ["TransformerModuleFactory"]
 
 
-class TransformerFactory(ComponentFactoryBase[Transformer[Any]]):
+class TransformerModuleFactory(Factory[TransformerModule]):
     pass
 
 
-# register each internal module
-for name in variants.__all__:
-    TransformerFactory.register(getattr(variants, name))
+for name in modules.__all__:
+    TransformerModuleFactory.register(getattr(modules, name))

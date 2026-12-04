@@ -2,7 +2,7 @@
 # Developed by Taylor St Jean
 
 from .transformer import Transformer
-from .factory import TransformerFactory
+from .config import TransformerConfig, SpaceSelection
 from .types import TransformerContext
 
-__all__ = ["Transformer", "TransformerFactory", "TransformerContext"]
+__all__ = ["Transformer", "TransformerConfig", "SpaceSelection", "TransformerContext"]

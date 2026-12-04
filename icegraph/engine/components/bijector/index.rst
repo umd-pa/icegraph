@@ -6,15 +6,16 @@ values before they reach the model. Every map it applies can be undone, so model
 predictions can be mapped back to target units. It has two parts:
 
 * the :doc:`transformer <transformer/index>` maps each column into a value space,
-  such as log space
+  such as log space. It is built in.
 * the :doc:`normalizer <normalizer/index>` shifts and scales each column, using
-  training statistics
+  training statistics. It is a plugin, selected by name.
 
 Usage
 -----
 
 Configured under ``components.bijector``. The bijector itself is selected as
-``name: standard``, and each part is a selectable plugin.
+``name: standard``. The transformer's options sit directly in its ``kwargs``, and
+the normalizer is selected by name.
 
 .. code-block:: yaml
 
@@ -22,11 +23,8 @@ Configured under ``components.bijector``. The bijector itself is selected as
      bijector:
        name: standard
        kwargs:
-         transformer:
-           name: standard
-           kwargs:
-             transforms:
-               energy: { space: log, base: 10 }
+         transforms:
+           energy: { space: log, base: 10 }
          normalizer:
            name: zscore
            kwargs: {}
@@ -52,23 +50,23 @@ Configuration
 
 .. list-table::
    :header-rows: 1
-   :widths: 18 60 12 10
+   :widths: 20 45 25 10
 
    * - Option
      - Description
      - Type
      - Default
-   * - ``transformer``
-     - Transformer plugin selection (``name`` / ``kwargs``).
-     - mapping
+   * - ``transforms``
+     - Value space of each column, passed to the :doc:`transformer <transformer/index>`.
+     - dict[str, SpaceSelection]
      - required
    * - ``normalizer``
      - Normalizer plugin selection (``name`` / ``kwargs``).
      - mapping
      - required
 
-Sub-slots
----------
+Parts
+-----
 
 .. toctree::
    :maxdepth: 2
