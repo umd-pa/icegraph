@@ -44,12 +44,16 @@ class Regression(Task[RegressionConfig]):
         return self.config.norm_targets
 
     def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
-        if not self.config.ignore_nan:
-            loss_fn = F.mse_loss if self.config.loss == "mse" else F.l1_loss
-            return loss_fn(out, target, reduction=self.config.reduction)
+        # if desired, ignore certain values or ranges of values by converting to nans
+        mask = torch.zeros_like(out, dtype=torch.bool)
+        for value in self.config.ignore.values:
+            mask |= ((out - value).abs() <= self.config.ignore.tolerance)
+        for lo, hi in self.config.ignore.ranges:
+            mask |= (lo <= out) & (out <= hi)
 
-        # Leave out NaN targets by setting their error to zero. Picking out the kept
-        # entries with a boolean mask would force a GPU sync, so it is not used here.
+        out = out.masked_fill(mask, torch.nan)
+
+        # leave out any nan targets from loss
         keep = ~target.isnan()
         diff = torch.where(keep, out - target, 0.0)
         error = diff.square() if self.config.loss == "mse" else diff.abs()

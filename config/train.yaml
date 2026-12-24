@@ -68,13 +68,11 @@ services:
     targets:
       prominence:
         name: regression
-        kwargs:
-          ignore_nan: true
+        kwargs: { }
 
       bundle_multiplicity:
         name: regression
-        kwargs:
-          ignore_nan: true
+        kwargs: { }
 
   record:
     source:

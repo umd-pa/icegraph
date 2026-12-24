@@ -135,4 +135,9 @@ main.py
 initicetray.sh
 pyrightconfig.json
 *.backup
-
+supplemental/
+processor.py
+random_testing/
+*.html
+inspector.py
+benchmarking/
