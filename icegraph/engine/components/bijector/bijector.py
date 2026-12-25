@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 
 from torch import Tensor
 
-from icegraph.common.data import ColumnarRole
+from icegraph.common.data import ColumnarRole, DataRole, GraphBatch
 from icegraph.common.tensors import SegmentedTensor
 
 from ..component import Component
@@ -100,6 +100,18 @@ class Bijector(Component[BijectorConfig]):
             index = self.load_buffer(name)
 
         return index
+
+    def forward(self, batch: GraphBatch) -> GraphBatch:
+        """Return the batch with its mapped features and targets set. Raw values remain on the batch."""
+        features = self.normalize(self.transform(batch.features, DataRole.FEATURES), DataRole.FEATURES)
+        batch = batch.add(mapped_features=features)
+
+        # inference batches have no targets
+        if len(batch.targets) == 0:
+            return batch
+
+        targets = self.normalize(self.transform(batch.targets, DataRole.TARGETS), DataRole.TARGETS)
+        return batch.add(mapped_targets=targets)
 
     def transform(self, t: SegmentedTensor, /, role: ColumnarRole, *, inverse: bool = False) -> SegmentedTensor:
         """Map each column into its value space. With ``inverse``, map it back."""

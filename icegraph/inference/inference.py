@@ -71,18 +71,13 @@ class BatchInference(Engine[InferenceConfig]):
 
     @torch.no_grad()
     def _process_batch(self, batch: GraphBatch) -> SegmentedTensor:
-        # pull from batch
-        features    = batch.features
-        index       = batch.batch
-        num_graphs  = batch.num_graphs
+        # build connectivity from the raw features
+        batch = self.edges(batch)
 
-        # build connectivity while the feature block still holds raw values
-        edge_index, edge_attr = self.edges(features, batch=index, num_graphs=num_graphs)
+        # transform and normalize the features on accelerator
+        batch = self.bijector(batch)
 
-        features = self.bijector.transform(features, DataRole.FEATURES)
-        features = self.bijector.normalize(features, DataRole.FEATURES)
-
-        out = self.model(features, edge_index=edge_index, edge_attr=edge_attr, batch=index, num_graphs=num_graphs)
+        out = self.model(batch)
 
         out = self.bijector.normalize(out, DataRole.TARGETS, inverse=True)
         out = self.bijector.transform(out, DataRole.TARGETS, inverse=True)

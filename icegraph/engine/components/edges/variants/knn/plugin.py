@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 from torch import Tensor
 from torch_geometric.nn import knn_graph
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 
 from icegraph.engine.components.edges import EdgeBuilder
 
@@ -39,9 +39,9 @@ class KNNEdgeBuilder(EdgeBuilder[KNNConfig]):
     def build(self) -> None:
         return
 
-    def build_index(self, t: SegmentedTensor, batch: Tensor, num_graphs: int | None = None) -> Tensor:
-        # the neighbour search backend rejects a strided input
-        position = t.block(self.config.neighbor_cols, contiguous=True)
+    def build_index(self, batch: GraphBatch) -> Tensor:
+        # the neighbor search backend rejects a strided input
+        position = batch.features.block(self.config.neighbor_cols, contiguous=True)
 
         # the batch vector keeps the search inside each graph
-        return knn_graph(position, k=self.config.k, batch=batch, loop=False, batch_size=num_graphs)
+        return knn_graph(position, k=self.config.k, batch=batch.batch, loop=False, batch_size=batch.num_graphs)

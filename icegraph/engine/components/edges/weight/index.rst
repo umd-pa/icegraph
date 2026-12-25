@@ -27,7 +27,7 @@ Each entry of ``components.edges.kwargs.weights`` selects an edge weight.
 How it Works
 ------------
 
-Every edge weight receives the same feature block and the same edge index, and
+Every edge weight receives the same batch, with ``batch.edge_index`` already set, and
 returns a block of shape ``[E, W]``, one row per edge. The edge builder
 concatenates these blocks along dim 1 in the order they are listed, so the model
 receives edge attributes of shape ``[E, ATTR]``, where ``ATTR`` is the sum of
@@ -36,7 +36,7 @@ every ``W``.
 Each weight reports its own ``W`` through ``width()``, and the edge builder adds these up to
 get ``ATTR``.
 
-Edge weights run before the bijector, so they see the raw feature values.
+Edge weights read ``batch.features``, which holds the raw feature values.
 
 Variants
 --------
@@ -57,7 +57,7 @@ An edge weight is a subclass of ``EdgeWeight`` that declares a ``name`` and
    options, but must not depend on how many input columns the weight gets. This is called on
    every batch, so return a plain number and never read a GPU tensor here (to avoid syncs).
 
-``build_attr(self, t, edge_index) -> Tensor``
+``build_attr(self, batch) -> Tensor``
    Return one attribute row per edge, with shape ``[E, W]``. The base class verifies
    this shape.
 
@@ -70,7 +70,7 @@ Register it with ``EdgeWeightFactory``.
    from torch import Tensor
    from pydantic import BaseModel
 
-   from icegraph.common.tensors import SegmentedTensor
+   from icegraph.common.data import GraphBatch
    from icegraph.engine.components.edges.weight import EdgeWeight, EdgeWeightFactory
 
    class MyWeightConfig(BaseModel):
@@ -87,7 +87,7 @@ Register it with ``EdgeWeightFactory``.
        def width(self) -> int:
            return 1  # W, the number of columns build_attr returns
 
-       def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
+       def build_attr(self, batch: GraphBatch) -> Tensor:
            ...  # per-edge weight, with shape [E, W]
 
    EdgeWeightFactory.register(MyWeight)

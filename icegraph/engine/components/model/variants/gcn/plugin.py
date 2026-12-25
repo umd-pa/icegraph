@@ -13,7 +13,7 @@ from torch_geometric.nn import GCNConv, global_mean_pool
 from torch_geometric.nn.conv.gcn_conv import gcn_norm
 from torch_geometric.utils import to_torch_csr_tensor
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 from icegraph.engine.components.model import Model
 
 from .config import GCNConfig
@@ -70,24 +70,10 @@ class GCN(Model[GCNConfig]):
         # override to true to opt in to AMP
         return True
 
-    def forward_pass(
-        self,
-        t: SegmentedTensor,
-        /,
-        edge_index: Tensor,
-        edge_attr: Tensor,
-        batch: Tensor | None,
-        num_graphs: int | None
-    ) -> Tensor:
+    def forward_pass(self, batch: GraphBatch) -> Tensor:
         # we dont care about segments here
-        data = t.data.to(torch.float32)
-
-        if batch is None:
-            logger.warning("no batch was provided to the model, assuming all are nodes of the same graph")
-            # if batch is not provided (single-sample inference), create a dummy batch tensor
-            # this assumes all nodes belong to a single graph
-            batch = torch.zeros(data.size(0), dtype=torch.long, device=data.device)
-            num_graphs = 1
+        data = batch.mapped_features.data.to(torch.float32)
+        edge_attr = batch.edge_attr
 
         # GCNConv wants a 1d edge_weight, collapse edge_attr [E, ATTR] -> [E]
         edge_weight: Tensor | None = None
@@ -100,7 +86,7 @@ class GCN(Model[GCNConfig]):
                 )
             edge_weight = edge_attr.squeeze(1).to(torch.float32)
 
-        edge_index = edge_index.to(torch.long)
+        edge_index = batch.edge_index.to(torch.long)
         num_nodes = data.size(0)
 
         # add self loops
@@ -114,7 +100,7 @@ class GCN(Model[GCNConfig]):
             data = block["conv"](data, adj_t)  # pyright: ignore[reportIndexIssue]
             data = self._activation(block["linear"](data))  # pyright: ignore[reportIndexIssue]
 
-        data = global_mean_pool(data.float(), batch, size=num_graphs)
+        data = global_mean_pool(data.float(), batch.batch, size=batch.num_graphs)
         return self._out(data)
 
     def _add_self_loops(

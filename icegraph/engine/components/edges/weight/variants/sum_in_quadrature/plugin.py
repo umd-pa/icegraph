@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 import torch
 from torch import Tensor
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 
 from ...weight import EdgeWeight
 
@@ -30,10 +30,10 @@ class SumInQuadrature(EdgeWeight[SumInQuadratureConfig]):
         # one value per edge
         return 1
 
-    def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
+    def build_attr(self, batch: GraphBatch) -> Tensor:
         # gathering by edge materializes anyway, so a view is enough here
-        values = t.block(self.config.cols)
+        values = batch.features.block(self.config.cols)
 
         # difference across each edge, then the euclidean norm over the selected columns
-        difference = values[edge_index[0]] - values[edge_index[1]]
+        difference = values[batch.edge_index[0]] - values[batch.edge_index[1]]
         return torch.linalg.vector_norm(difference, dim=1, keepdim=True)

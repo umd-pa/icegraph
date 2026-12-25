@@ -31,9 +31,9 @@ columns, such as a three-component position, is selected as a unit.
 How it Works
 ------------
 
-An edge builder receives the feature block as a segmented tensor together with the
-batch vector, and returns an edge index of shape ``[2, E]`` and edge attributes of
-shape ``[E, ATTR]``. The batch vector confines connectivity to within each graph,
+An edge builder receives the batch and returns it with two new fields:
+``edge_index``, of shape ``[2, E]``, and ``edge_attr``, of shape ``[E, ATTR]``.
+The batch vector confines connectivity to within each graph,
 so no edge ever crosses between two events in the same batch.
 
 The edge builder itself computes only the edge index.
@@ -47,8 +47,7 @@ The component runs **before** the bijector. The bijector rescales feature column
 independently of one another, which would distort the metric a
 neighbour search operates in, and a detector whose geometry is anisotropic would
 yield a materially different neighbour set once each axis had been standardized
-separately. The engine calls the edge builder while the feature block still holds
-raw values, and passes the result to the model alongside the transformed features.
+separately.
 
 Configuration
 -------------
@@ -99,9 +98,9 @@ An edge builder is a subclass of ``EdgeBuilder`` that declares a ``name`` and
 class builds the configured weights, runs them, and validates the shapes and dtypes
 of the result, so a subclass implements only:
 
-``build_index(self, t, batch, num_graphs) -> Tensor``
-   Return the edge index for the feature block ``t``, with shape ``[2, E]`` and
-   dtype ``long``. Use ``batch`` to keep edges inside a single graph.
+``build_index(self, batch) -> Tensor``
+   Return the edge index for the raw features in ``batch.features``, with shape
+   ``[2, E]`` and dtype ``long``.
 
 Its config must extend ``EdgeBuilderConfig``. The
 weights are built before ``build()`` runs, and are available there as
@@ -122,7 +121,7 @@ weights are built before ``build()`` runs, and are available there as
 
    from torch import Tensor
 
-   from icegraph.common.tensors import SegmentedTensor
+   from icegraph.common.data import GraphBatch
    from icegraph.engine.components.edges import EdgeBuilder, EdgeBuilderFactory
 
    from .config import MyConfig
@@ -138,7 +137,7 @@ weights are built before ``build()`` runs, and are available there as
        def build(self) -> None:
            ...  # one-time setup, e.g. registering buffers
 
-       def build_index(self, t: SegmentedTensor, batch: Tensor, num_graphs: int | None) -> Tensor:
+       def build_index(self, batch: GraphBatch) -> Tensor:
            ...  # return the edge index, shape [2, E], dtype long
 
    EdgeBuilderFactory.register(MyEdgeBuilder)

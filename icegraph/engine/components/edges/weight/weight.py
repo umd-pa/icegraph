@@ -10,7 +10,7 @@ from torch import Tensor
 from torch.nn import Module
 
 from icegraph.common.plugins import Plugin
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 
 from .types import EdgeWeightContext
 
@@ -41,19 +41,20 @@ class EdgeWeight(Plugin[C, EdgeWeightContext], Module, ABC):
         ...
 
     @final
-    def forward(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
+    def forward(self, batch: GraphBatch) -> Tensor:
         """Forward pass through the edge weight."""
-        edge_attr = self.build_attr(t, edge_index)
+        edge_attr = self.build_attr(batch)
 
         # internal validation
-        if edge_attr.ndim != 2 or edge_attr.shape[0] != edge_index.shape[1]:
+        expected = (batch.edge_index.shape[1], self.width())
+        if edge_attr.shape != expected:
             raise ValueError(
-                f"Edge weight '{self.name}' must produce edge attributes of shape [E, ATTR] with "
-                f"E={edge_index.shape[1]}, got shape {tuple(edge_attr.shape)}."
+                f"Edge weight '{self.name}' returned edge attributes of shape {tuple(edge_attr.shape)}, "
+                f"expected shape {expected}."
             )
 
         return edge_attr
 
     @abstractmethod
-    def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
+    def build_attr(self, batch: GraphBatch) -> Tensor:
         ...

@@ -108,31 +108,17 @@ class Trainer(Engine[TrainerConfig]):
         ctx = context.BatchBeginContext(engine=self, batch=batch)
         self.callbacks.fire("on_batch_begin", ctx)
 
-        # pull from batch
-        features    = batch.features
-        targets     = batch.targets
-        index       = batch.batch
-        weights     = batch.weights
-        num_graphs  = batch.num_graphs
-
-        # build connectivity while the feature block still holds raw values:
+        # build connectivity from the raw features
         # the bijector rescales columns independently, which
-        # would distort the space the neighbour search runs in
-        edge_index, edge_attr = self.edges(features, batch=index, num_graphs=num_graphs)
+        # would distort the space the neighbor search runs in
+        batch = self.edges(batch)
 
-        # transform and normalize features on accelerator
-        features = self.bijector.transform(features, DataRole.FEATURES)
-        features = self.bijector.normalize(features, DataRole.FEATURES)
-
-        # transform and normalize the targets whose task asks for it, on accelerator
-        targets = self.bijector.transform(targets, DataRole.TARGETS)
-        targets = self.bijector.normalize(targets, DataRole.TARGETS)
+        # transform and normalize the features, and the targets whose task asks for it, on accelerator
+        batch = self.bijector(batch)
 
         # forward pass
         with torch.autocast(self.state.device.type, dtype=torch.bfloat16, enabled=self._amp):
-            out: SegmentedTensor = self.model(
-                features, edge_index=edge_index, edge_attr=edge_attr, batch=index, num_graphs=num_graphs
-            )
+            out: SegmentedTensor = self.model(batch)
 
         # autocast leaves the output in bfloat16, everything downstream runs in float32
         if self._amp:
@@ -140,7 +126,7 @@ class Trainer(Engine[TrainerConfig]):
 
         # compute batch loss
         # sum of losses for each head, computed by each task
-        loss = self.task_layout.loss(out, targets, weights)
+        loss = self.task_layout.loss(out, batch.mapped_targets, batch.weights)
 
         # run backward pass if in training
         if split == Split.TRAIN:
@@ -154,7 +140,7 @@ class Trainer(Engine[TrainerConfig]):
             self.optimizer.step()
 
         # update metrics
-        self.metrics.update(out.detach(), targets.detach(), split)  # use out and targets which are normalized
+        self.metrics.update(out.detach(), batch.mapped_targets.detach(), split)  # use out and targets which are normalized
 
         # map the predictions of normalized targets back to target units
         out = self.bijector.normalize(out, DataRole.TARGETS, inverse=True)

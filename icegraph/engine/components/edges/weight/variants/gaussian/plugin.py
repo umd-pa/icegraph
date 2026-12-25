@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 import torch
 from torch import Tensor
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 
 from ...weight import EdgeWeight
 
@@ -30,11 +30,11 @@ class Gaussian(EdgeWeight[GaussianConfig]):
         # one value per edge
         return 1
 
-    def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
-        values = t.block(self.config.cols)
+    def build_attr(self, batch: GraphBatch) -> Tensor:
+        values = batch.features.block(self.config.cols)
 
         # squared distance across each edge
-        difference = values[edge_index[0]] - values[edge_index[1]]
+        difference = values[batch.edge_index[0]] - values[batch.edge_index[1]]
         squared = difference.square().sum(dim=1, keepdim=True)
 
         return torch.exp(squared / (-2 * self.config.sigma ** 2))

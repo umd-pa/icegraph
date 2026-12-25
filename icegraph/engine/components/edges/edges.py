@@ -10,7 +10,7 @@ import torch
 from torch import Tensor
 from torch.nn import ModuleList
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 
 from ..component import Component
 
@@ -52,9 +52,9 @@ class EdgeBuilder(Component[C], ABC):
 
     @final
     @torch.no_grad()
-    def forward(self, t: SegmentedTensor, /, batch: Tensor, num_graphs: int | None = None) -> tuple[Tensor, Tensor]:
-        """Forward pass through the edge builder."""
-        edge_index = self.build_index(t, batch, num_graphs)
+    def forward(self, batch: GraphBatch) -> GraphBatch:
+        """Return the batch with its edge index and edge attributes set."""
+        edge_index = self.build_index(batch)
 
         # internal validation
         if edge_index.ndim != 2 or edge_index.shape[0] != 2:
@@ -69,17 +69,20 @@ class EdgeBuilder(Component[C], ABC):
                 f"got {edge_index.dtype}."
             )
 
+        # the weight modules read the edge index from the batch
+        batch = batch.add(edge_index=edge_index)
+
         # each weight module validates its own output shape
-        edge_attrs = [weight(t, edge_index) for weight in self.weights]
+        edge_attrs = [weight(batch) for weight in self.weights]
 
         if edge_attrs:
             edge_attr = torch.cat(edge_attrs, dim=1)
         else:
             # no weight modules, so each edge has zero attributes
-            edge_attr = t.data.new_empty((edge_index.shape[1], 0))
+            edge_attr = batch.features.data.new_empty((edge_index.shape[1], 0))
 
-        return edge_index, edge_attr
+        return batch.add(edge_attr=edge_attr)
 
     @abstractmethod
-    def build_index(self, t: SegmentedTensor, batch: Tensor, num_graphs: int | None = None) -> Tensor:
+    def build_index(self, batch: GraphBatch) -> Tensor:
         ...

@@ -12,7 +12,7 @@ import torch
 from torch import Tensor
 
 from icegraph.common.tensors import SegmentedTensor, SegmentLayout
-from icegraph.common.data import DataRole
+from icegraph.common.data import DataRole, GraphBatch
 from icegraph.common.engine import ComponentKind
 
 from ..component import Component
@@ -156,16 +156,8 @@ class Model(Component[C], ABC):
         return False
 
     @final
-    def forward(
-            self,
-            t: SegmentedTensor,
-            /,
-            edge_index: Tensor,
-            edge_attr: Tensor,
-            batch: Tensor | None = None,
-            num_graphs: int | None = None
-    ) -> SegmentedTensor:
-        out = self.forward_pass(t, edge_index=edge_index, edge_attr=edge_attr, batch=batch, num_graphs=num_graphs)
+    def forward(self, batch: GraphBatch) -> SegmentedTensor:
+        out = self.forward_pass(batch)
 
         # internal validation
         if out.shape[1] != self.out_channels:
@@ -178,13 +170,6 @@ class Model(Component[C], ABC):
         return SegmentedTensor(data=out, layout=self.out_layout)
 
     @abstractmethod
-    def forward_pass(
-            self,
-            t: SegmentedTensor,
-            /,
-            edge_index: Tensor,
-            edge_attr: Tensor,
-            batch: Tensor | None,
-            num_graphs: int | None
-    ) -> Tensor:
+    def forward_pass(self, batch: GraphBatch) -> Tensor:
+        """Return one row per graph. Use ``batch.mapped_features``, because ``batch.features`` holds the raw values."""
         ...

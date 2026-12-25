@@ -32,8 +32,12 @@ the normalizer is selected by name.
 How it works
 ------------
 
-The trainer calls ``bijector.transform`` and then ``bijector.normalize`` on the
-features and on the targets. After the model, it calls ``bijector.normalize`` and
+The trainer calls the bijector with the batch. The bijector runs ``transform`` and then
+``normalize`` on the features and on the targets, and returns the batch with
+``mapped_features`` and ``mapped_targets`` set. ``features`` and ``targets`` keep their
+raw values. An inference batch has no targets, so ``mapped_targets`` is not set in that caxe.
+
+After the model, the trainer calls ``bijector.normalize`` and
 then ``bijector.transform`` with ``inverse=True``, which maps the predictions back
 to target units.
 

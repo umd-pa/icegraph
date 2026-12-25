@@ -12,7 +12,7 @@ from torch.nn import Module, ModuleList, Linear, LeakyReLU, Sequential
 from torch.utils.checkpoint import checkpoint
 from torch_geometric.nn import GINEConv, global_mean_pool
 
-from icegraph.common.tensors import SegmentedTensor
+from icegraph.common.data import GraphBatch
 from icegraph.engine.components.model import Model
 
 from .config import GINEConfig
@@ -74,28 +74,13 @@ class GINE(Model[GINEConfig]):
     def _layer(self, conv: Module, data: Tensor, edge_index: Tensor, edge_attr: Tensor) -> Tensor:
         return self._activation(conv(data, edge_index, edge_attr))
 
-    def forward_pass(
-        self,
-        t: SegmentedTensor,
-        /,
-        edge_index: Tensor,
-        edge_attr: Tensor,
-        batch: Tensor | None,
-        num_graphs: int | None
-    ) -> Tensor:
+    def forward_pass(self, batch: GraphBatch) -> Tensor:
         # we dont care about segments here
-        data: Tensor = t.data.to(torch.float32)
-
-        if batch is None:
-            logger.warning("no batch was provided to the model, assuming all are nodes of the same graph")
-            # if batch is not provided (single-sample inference), create a dummy batch tensor
-            # this assumes all nodes belong to a single graph
-            batch = torch.zeros(data.size(0), dtype=torch.long, device=data.device)
-            num_graphs = 1
+        data: Tensor = batch.mapped_features.data.to(torch.float32)
 
         # cast once here, not once per layer
-        edge_index = edge_index.to(torch.long)
-        edge_attr = edge_attr.to(torch.float32)
+        edge_index = batch.edge_index.to(torch.long)
+        edge_attr = batch.edge_attr.to(torch.float32)
 
         # checkpointing only helps when autograd is saving activations for a backward pass
         use_checkpoint = self.config.checkpoint and self.training and torch.is_grad_enabled()
@@ -108,5 +93,5 @@ class GINE(Model[GINEConfig]):
             else:
                 data = self._layer(conv, data, edge_index, edge_attr)
 
-        data = global_mean_pool(data.float(), batch, size=num_graphs)
+        data = global_mean_pool(data.float(), batch.batch, size=batch.num_graphs)
         return self._out(data)
