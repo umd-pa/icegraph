@@ -7,7 +7,6 @@ from typing import Any, ClassVar
 
 import torch
 from torch import Tensor
-import torch.nn.functional as F
 
 from icegraph.common.engine import TaskKind
 
@@ -51,6 +50,7 @@ class Regression(Task[RegressionConfig]):
         for lo, hi in self.config.ignore.ranges:
             mask |= (lo <= out) & (out <= hi)
 
+        # mask to nan
         out = out.masked_fill(mask, torch.nan)
 
         # leave out any nan targets from loss

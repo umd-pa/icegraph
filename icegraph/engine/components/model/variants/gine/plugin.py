@@ -62,7 +62,7 @@ class GINE(Model[GINEConfig]):
                 nn=mlp,
                 train_eps=self.config.train_eps,
                 # GINEConv projects edge_attr to the input width of mlp with its own linear layer
-                edge_dim=self.config.edge_channels
+                edge_dim=self.edge_channels
             ))
 
         self._convs = ModuleList(convs)
@@ -92,13 +92,6 @@ class GINE(Model[GINEConfig]):
             # this assumes all nodes belong to a single graph
             batch = torch.zeros(data.size(0), dtype=torch.long, device=data.device)
             num_graphs = 1
-
-        # the edge projection in GINEConv is sized at attach time, so the width must match the config
-        if edge_attr.size(1) != self.config.edge_channels:
-            raise ValueError(
-                f"{type(self).__name__} expects edge_attr of shape [E, {self.config.edge_channels}] "
-                f"as set by 'edge_channels', got {tuple(edge_attr.shape)}."
-            )
 
         # cast once here, not once per layer
         edge_index = edge_index.to(torch.long)

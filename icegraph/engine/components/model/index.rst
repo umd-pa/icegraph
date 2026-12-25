@@ -28,9 +28,10 @@ and a batch assignment vector, and returns one row of outputs per graph. The
 number of input channels is resolved from the :doc:`decode service
 <../../services/decode/index>`. The number of output channels comes from the
 :doc:`task service <../../services/tasks/index>`, where each target's :doc:`task
-<../../services/tasks/task/index>` sets how many columns that target needs. The
-same architecture adapts to different feature sets and tasks without manual wiring. The base class
-validates the output width and wraps the result; a variant supplies only the
+<../../services/tasks/task/index>` sets how many columns that target needs. The number of
+edge attribute columns (if edges are used) comes from the :doc:`edge builder <../edges/index>`. The
+same architecture will automatically adapt to different feature sets and tasks. The base class
+validates the output width and wraps the result, variants supply only the
 forward computation.
 
 Variants
@@ -48,8 +49,10 @@ and implements the forward computation:
 ``forward_pass(self, t, /, edge_index, edge_attr, batch, num_graphs) -> Tensor``
    Compute the graph-level output from the node features ``t`` and the graph
    structure, returning a tensor of shape ``[num_graphs, out_channels]``. The base
-   exposes ``self.in_channels`` and ``self.out_channels`` for sizing layers and
-   validates the returned width.
+   exposes ``self.in_channels``, ``self.out_channels`` and ``self.edge_channels`` for
+   sizing layers and validates the returned width. ``self.edge_channels`` is the number of
+   columns in ``batch.edge_attr``. Reading it stops the run if no edge weights are listed, so
+   only use it in a model that needs edge attributes.
 
 .. code-block:: python
 

@@ -13,6 +13,7 @@ from torch import Tensor
 
 from icegraph.common.tensors import SegmentedTensor, SegmentLayout
 from icegraph.common.data import DataRole
+from icegraph.common.engine import ComponentKind
 
 from ..component import Component
 
@@ -90,6 +91,25 @@ class Model(Component[C], ABC):
 
         self.register_buffer("_in_channels", width)  # scalar tensor, valid buffer
         return int(width)
+
+    @cached_property
+    def edge_channels(self) -> int:
+        try:
+            # the edge builder is built before the model, so its width is known here
+            width = self._ctx.components.require(ComponentKind.EDGES, required_by=type(self)).width()
+        except Exception as e:
+            raise RuntimeError(
+                f"Failed to resolve {type(self).__name__}.edge_channels"
+            ) from e
+
+        # with no edge weights, an edge layer would have zero inputs and still train, with no error
+        if width == 0:
+            raise ValueError(
+                f"{type(self).__name__}: this model needs edge attributes, but none are configured. "
+                f"Include at least one weight under components.edges.kwargs.weights."
+            )
+
+        return width
 
     @cached_property
     def out_channels(self) -> int:

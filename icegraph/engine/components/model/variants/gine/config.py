@@ -11,6 +11,5 @@ __all__ = ["GINEConfig"]
 class GINEConfig(BaseModel):
     hidden_layers:          int
     hidden_channels:        int
-    edge_channels:          int = 1
     train_eps:              bool = False
     checkpoint:             bool = False

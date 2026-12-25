@@ -28,7 +28,7 @@ class Transformer(Component[TransformerConfig]):
     """
     Maps each column into a value space, such as log space.
 
-    The bijector always builds this part. It is not a plugin, so it cannot be swapped out.
+    The bijector always builds this part. It is not a plugin so cannot be swapped out.
     """
     # every component needs a name and version, but nothing selects this one by name
     name: ClassVar[str] = "standard"
@@ -52,19 +52,11 @@ class Transformer(Component[TransformerConfig]):
         return TransformerConfig(**config)
 
     def norm_columns(self, *, inverse: bool) -> Tensor:
-        """
-        Columns of a target tensor that this transformer maps.
-
-        The bijector chooses these, and the normalizer maps the same columns.
-        """
+        """Columns of a target tensor that this transformer maps."""
         return self._ctx.norm_columns(inverse=inverse)
 
     def mapped_layout(self, role: ColumnarRole) -> SegmentLayout:
-        """
-        Names and widths of the columns this transformer maps for a role.
-
-        For targets, these are only the targets whose task asks for normalization.
-        """
+        """Names and widths of the columns this transformer maps for a role."""
         decoder = self._ctx.services.require("decode", required_by=type(self))
 
         if role == DataRole.TARGETS:

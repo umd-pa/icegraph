@@ -12,5 +12,5 @@ class GaussianConfig(BaseModel):
     # logical feature column groups the endpoint distance is taken over
     cols: list[str] = Field(min_length=1)
 
-    # width of the kernel, in the units of cols
+    # standard deviation of the gaussian, in the units of cols
     sigma: float = Field(gt=0)

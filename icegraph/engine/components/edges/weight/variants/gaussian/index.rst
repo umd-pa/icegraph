@@ -33,7 +33,7 @@ Selected as ``name: gaussian``.
      - list[str]
      - required
    * - ``sigma``
-     - Width of the kernel, in the units of ``cols``. Must be positive.
+     - Standard deviation of the gaussian, in the units of ``cols``. Must be positive.
      - float
      - required
 

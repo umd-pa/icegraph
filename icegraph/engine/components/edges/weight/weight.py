@@ -30,6 +30,16 @@ class EdgeWeight(Plugin[C, EdgeWeightContext], Module, ABC):
     def build(self) -> None:
         return
 
+    @abstractmethod
+    def width(self) -> int:
+        """
+        Number of edge attribute columns this weight produces.
+
+        This must not depend on how many input columns the weight gets. It is called on every
+        batch, so return a plain number and never read a GPU tensor here (to avoid syncs).
+        """
+        ...
+
     @final
     def forward(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
         """Forward pass through the edge weight."""

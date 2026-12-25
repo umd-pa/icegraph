@@ -26,6 +26,10 @@ class SumInQuadrature(EdgeWeight[SumInQuadratureConfig]):
     def validate_config(cls, config: dict[str, Any]) -> SumInQuadratureConfig:
         return SumInQuadratureConfig(**config)
 
+    def width(self) -> int:
+        # one value per edge
+        return 1
+
     def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
         # gathering by edge materializes anyway, so a view is enough here
         values = t.block(self.config.cols)

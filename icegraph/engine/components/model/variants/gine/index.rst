@@ -8,6 +8,8 @@ neighbours of each node, adds the node's own features scaled by ``1 + eps``, and
 passes the sum through a two layer MLP and an activation. The final node features
 are mean-pooled per graph and projected to the output width.
 
+GINE needs at least one :doc:`edge weight <../../../edges/weight/index>`, and stops at startup if none are listed.
+
 Configuration
 -------------
 
@@ -29,10 +31,6 @@ Selected as ``name: gine``.
      - Width of each hidden layer.
      - int
      - required
-   * - ``edge_channels``
-     - Width of the edge attributes produced by the edge builder.
-     - int
-     - ``1``
    * - ``train_eps``
      - Learn ``eps`` in each layer instead of fixing it at ``0``.
      - bool

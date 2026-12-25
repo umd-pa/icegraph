@@ -33,9 +33,8 @@ concatenates these blocks along dim 1 in the order they are listed, so the model
 receives edge attributes of shape ``[E, ATTR]``, where ``ATTR`` is the sum of
 every ``W``.
 
-A model that reads edge attributes must be configured to accept the right number of edges.
-For example, the :doc:`GINE <../../model/variants/gine/index>` model's ``edge_channels`` must equal
-``ATTR``.
+Each weight reports its own ``W`` through ``width()``, and the edge builder adds these up to
+get ``ATTR``.
 
 Edge weights run before the bijector, so they see the raw feature values.
 
@@ -52,6 +51,11 @@ Registering a new edge weight
 
 An edge weight is a subclass of ``EdgeWeight`` that declares a ``name`` and
 ``version`` and implements:
+
+``width(self) -> int``
+   Return ``W``, the number of columns this weight produces. It can come from the weight's own
+   options, but must not depend on how many input columns the weight gets. This is called on
+   every batch, so return a plain number and never read a GPU tensor here (to avoid syncs).
 
 ``build_attr(self, t, edge_index) -> Tensor``
    Return one attribute row per edge, with shape ``[E, W]``. The base class verifies
@@ -79,6 +83,9 @@ Register it with ``EdgeWeightFactory``.
        @classmethod
        def validate_config(cls, config: dict[str, Any]) -> MyWeightConfig:
            return MyWeightConfig(**config)
+
+       def width(self) -> int:
+           return 1  # W, the number of columns build_attr returns
 
        def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
            ...  # per-edge weight, with shape [E, W]

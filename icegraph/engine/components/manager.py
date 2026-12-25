@@ -32,9 +32,9 @@ __all__ = ["ComponentManager"]
 
 
 _BUILD_ORDER: tuple[ComponentKind, ...] = (
-    ComponentKind.MODEL,
     ComponentKind.BIJECTOR,
     ComponentKind.EDGES,
+    ComponentKind.MODEL,
     ComponentKind.OPTIMIZER,
 )
 

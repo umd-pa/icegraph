@@ -46,6 +46,11 @@ class EdgeBuilder(Component[C], ABC):
             self.weights.append(weight)
 
     @final
+    def width(self) -> int:
+        """Total number of edge attribute columns from all edge weights."""
+        return sum(weight.width() for weight in self.weights)  # pyright: ignore[reportCallIssue]
+
+    @final
     @torch.no_grad()
     def forward(self, t: SegmentedTensor, /, batch: Tensor, num_graphs: int | None = None) -> tuple[Tensor, Tensor]:
         """Forward pass through the edge builder."""

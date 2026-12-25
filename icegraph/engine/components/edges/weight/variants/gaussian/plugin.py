@@ -26,6 +26,10 @@ class Gaussian(EdgeWeight[GaussianConfig]):
     def validate_config(cls, config: dict[str, Any]) -> GaussianConfig:
         return GaussianConfig(**config)
 
+    def width(self) -> int:
+        # one value per edge
+        return 1
+
     def build_attr(self, t: SegmentedTensor, edge_index: Tensor) -> Tensor:
         values = t.block(self.config.cols)
 
