@@ -33,7 +33,7 @@ class CHistogramReducer(HistogramReducer):
                 f"or a fault in runtime data processing."
             )
 
-        return self._count(indices, label)
+        return self.count(indices, label)
 
     def histogram(self, t: Tensor, label: str) -> Histogram:
         return Histogram(histogram=t.cpu().numpy())
