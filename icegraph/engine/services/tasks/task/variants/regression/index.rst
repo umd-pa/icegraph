@@ -32,14 +32,18 @@ Selected as ``name: regression``.
      - How the per-entry errors are reduced, ``mean`` or ``sum``.
      - str
      - ``mean``
-   * - ``ignore_nan``
-     - Leave out NaN targets, which are the samples this target has no value for.
-     - bool
-     - ``false``
+   * - ``ignore``
+     - Target values to leave out, as single ``values`` or as ``ranges``.
+     - mapping
+     - ``{}``
 
 With ``norm_targets`` on, the loss and metrics are computed on the normalized
-target. Use ``ignore_nan`` to drop targets that have no value (only affects this
-head, other heads still see their values).
+target. NaN targets are always left out of the loss, metrics and plots. Use ``ignore``
+to leave out other values too (only affects this head, other heads still see their
+values).
+
+Write the ignored values in target units, as they are stored in the dataset. The
+normalizer still counts them in its statistics.
 
 .. code-block:: yaml
 
@@ -50,4 +54,7 @@ head, other heads still see their values).
            name: regression
            kwargs:
              norm_targets: true
-             ignore_nan: true
+             ignore:
+               values: [ 1 ]             # matched to within the tolerance
+               tolerance: 1.0e-6         # the default
+               ranges: [ [ 0, 0.05 ] ]   # both ends are included

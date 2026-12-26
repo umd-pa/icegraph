@@ -20,7 +20,7 @@ name to the task that trains it. The names must match ``services.decode.targets`
        targets:
          prominence:
            name: regression
-           kwargs: { ignore_nan: true }
+           kwargs: {}
          bundle_multiplicity:
            name: classification
            kwargs: {}

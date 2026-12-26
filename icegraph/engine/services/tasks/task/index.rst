@@ -19,7 +19,7 @@ that trains it.
        targets:
          prominence:
            name: regression
-           kwargs: { ignore_nan: true }
+           kwargs: {}
          bundle_multiplicity:
            name: classification
            kwargs: {}
@@ -63,6 +63,10 @@ from the dataset, such as statistics or class lists.
 ``slice(self, out, start, stop) -> Tensor``
    Optional. Cut the target's part out of the model output, given its column range.
    Defaults to ``out[:, start:stop]``.
+``drop_ignored(self, target) -> Tensor``
+   Optional. Return the target with ignored values set to NaN. ``loss`` must skip those
+   NaN values. ``target`` is not transformed or normalized yet. Defaults to ignoring
+   nothing.
 ``norm_targets``
    Optional property. Return ``True`` to transform and normalize the target like the
    features. A task that does this must give the target exactly one output column

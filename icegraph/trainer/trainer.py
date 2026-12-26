@@ -7,6 +7,7 @@ from typing import Any
 from typing_extensions import override
 from pathlib import Path
 from contextlib import nullcontext
+import dataclasses
 import time
 from functools import lru_cache, cached_property
 
@@ -107,6 +108,10 @@ class Trainer(Engine[TrainerConfig]):
         # call on batch begin hook
         ctx = context.BatchBeginContext(engine=self, batch=batch)
         self.callbacks.fire("on_batch_begin", ctx)
+
+        # set ignored target values to NaN while they are still in target units
+        # the regression loss, metrics and plots leave NaN targets out
+        batch = dataclasses.replace(batch, targets=self.task_layout.drop_ignored(batch.targets))
 
         # build connectivity from the raw features
         # the bijector rescales columns independently, which

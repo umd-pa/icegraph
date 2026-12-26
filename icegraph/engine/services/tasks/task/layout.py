@@ -88,6 +88,11 @@ class TaskLayout:
         """Where each target starts in the model output. Returns a CPU tensor."""
         return torch.tensor([0, *(head.stop for head in self.heads)], dtype=torch.long)
 
+    def drop_ignored(self, targets: SegmentedTensor) -> SegmentedTensor:
+        """Return the targets with ignored values set to NaN. Each task decides which values it ignores."""
+        columns = [head.task.drop_ignored(targets.data[:, head.target_start:head.target_stop]) for head in self.heads]
+        return SegmentedTensor(torch.cat(columns, dim=1), targets.layout)
+
     def loss(self, out: SegmentedTensor, targets: SegmentedTensor, weights: Tensor) -> Tensor:
         """Sum of the losses of all targets."""
         return torch.stack([head.loss(out.data, targets.data, weights) for head in self.heads]).sum()

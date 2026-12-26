@@ -50,6 +50,15 @@ class Task(Plugin[C, TaskContext], ABC):
         """
         return False
 
+    def drop_ignored(self, target: Tensor) -> Tensor:
+        """
+        Return the target with ignored values set to NaN. ``loss`` must skip those NaN values.
+        The default ignores nothing.
+
+        ``target`` is still in target units, it has not been transformed or normalized yet.
+        """
+        return target
+
     def slice(self, out: Tensor, start: int, stop: int) -> Tensor:
         """Return this target's part of the model output, from the column range [start, stop)."""
         return out[:, start:stop]

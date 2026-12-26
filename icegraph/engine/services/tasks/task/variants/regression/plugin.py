@@ -42,17 +42,18 @@ class Regression(Task[RegressionConfig]):
     def norm_targets(self) -> bool:
         return self.config.norm_targets
 
-    def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
+    def drop_ignored(self, target: Tensor) -> Tensor:
         # if desired, ignore certain values or ranges of values by converting to nans
-        mask = torch.zeros_like(out, dtype=torch.bool)
+        mask = torch.zeros_like(target, dtype=torch.bool)
         for value in self.config.ignore.values:
-            mask |= ((out - value).abs() <= self.config.ignore.tolerance)
+            mask |= ((target - value).abs() <= self.config.ignore.tolerance)
         for lo, hi in self.config.ignore.ranges:
-            mask |= (lo <= out) & (out <= hi)
+            mask |= (lo <= target) & (target <= hi)
 
         # mask to nan
-        out = out.masked_fill(mask, torch.nan)
+        return target.masked_fill(mask, torch.nan)
 
+    def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
         # leave out any nan targets from loss
         keep = ~target.isnan()
         diff = torch.where(keep, out - target, 0.0)
