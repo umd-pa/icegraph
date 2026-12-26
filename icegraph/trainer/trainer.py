@@ -182,10 +182,12 @@ class Trainer(Engine[TrainerConfig]):
         loss_accumulator = torch.tensor(0, dtype=torch.float32, device=self.state.device)
         batch_count = len(dataloader)
 
-        # dtype map for batch casting targets
+        # dtype map for batch casting
+        # features can be stored as float64, but the model weights are float32
         # all targets share one tensor, so it is float32
         # classification tasks read their class index out of the float column
         dtype_map = {
+            DataRole.FEATURES: torch.float32,
             DataRole.TARGETS: torch.float32
         }
 

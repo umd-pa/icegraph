@@ -33,6 +33,9 @@ class GraphBatch:
     # weights
     weights:        Tensor
 
+    # mask for padding
+    mask:           Tensor
+
     # batch vector and per-graph node offsets
     batch:          Tensor
     ptr:            Tensor

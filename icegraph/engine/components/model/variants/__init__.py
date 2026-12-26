@@ -3,5 +3,6 @@
 
 from .gcn import GCN
 from .gine import GINE
+from .gt_reco import GTReco
 
-__all__ = ["GCN", "GINE"]
+__all__ = ["GCN", "GINE", "GTReco"]

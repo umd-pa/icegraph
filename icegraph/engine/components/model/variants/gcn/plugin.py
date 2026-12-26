@@ -72,28 +72,26 @@ class GCN(Model[GCNConfig]):
 
     def forward_pass(self, batch: GraphBatch) -> Tensor:
         # we dont care about segments here
-        data = batch.mapped_features.data.to(torch.float32)
-        edge_attr = batch.edge_attr
+        data = batch.mapped_features.data
 
         # GCNConv wants a 1d edge_weight, collapse edge_attr [E, ATTR] -> [E]
         edge_weight: Tensor | None = None
-        if edge_attr.numel() > 0:
-            if edge_attr.size(1) != 1:
+        if batch.edge_attr.numel() > 0:
+            if batch.edge_attr.size(1) != 1:
                 raise ValueError(
                     f"{type(self).__name__} expects edge_attr of shape [E, 1] to use as "
-                    f"GCNConv edge weights, got {tuple(edge_attr.shape)}. GCNConv cannot "
+                    f"GCNConv edge weights, got {tuple(batch.edge_attr.shape)}. GCNConv cannot "
                     f"consume multi-dimensional edge features."
                 )
-            edge_weight = edge_attr.squeeze(1).to(torch.float32)
+            edge_weight = batch.edge_attr.squeeze(1)
 
-        edge_index = batch.edge_index.to(torch.long)
-        num_nodes = data.size(0)
+        edge_index = batch.edge_index
 
         # add self loops
-        edge_index, edge_weight = self._add_self_loops(edge_index, edge_weight, num_nodes)
+        edge_index, edge_weight = self._add_self_loops(edge_index, edge_weight, batch.num_nodes)
 
         # every layer shares same normalization, so only build the adjacency matrix ocne
-        adj_t = self._build_adjacency(edge_index, edge_weight, num_nodes)
+        adj_t = self._build_adjacency(edge_index, edge_weight, batch.num_nodes)
 
         # forward pass through each block
         for block in self._blocks:

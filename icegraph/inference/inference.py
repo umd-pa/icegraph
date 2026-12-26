@@ -98,6 +98,9 @@ class BatchInference(Engine[InferenceConfig]):
             # move to device
             batch = batch.to(self.state.device, non_blocking=True)
 
+            # features can be stored as float64, but the model weights are float32
+            batch = batch.to_dtype({DataRole.FEATURES: torch.float32})
+
             # process batch
             start_time = time.perf_counter()
 
@@ -137,6 +140,9 @@ class BatchInference(Engine[InferenceConfig]):
         self.model          = self.components.require(ComponentKind.MODEL,          required_by=type(self))
         self.bijector       = self.components.require(ComponentKind.BIJECTOR,       required_by=type(self))
         self.edges          = self.components.require(ComponentKind.EDGES,          required_by=type(self))
+
+        # a new model starts in training mode, eval mode turns dropout off
+        _ = self.model.eval()
 
         # build the loader now, which also sets up the decoders it reads with
         with self.status.task("Building dataloader"):

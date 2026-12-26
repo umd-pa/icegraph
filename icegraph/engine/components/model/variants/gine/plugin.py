@@ -76,11 +76,7 @@ class GINE(Model[GINEConfig]):
 
     def forward_pass(self, batch: GraphBatch) -> Tensor:
         # we dont care about segments here
-        data: Tensor = batch.mapped_features.data.to(torch.float32)
-
-        # cast once here, not once per layer
-        edge_index = batch.edge_index.to(torch.long)
-        edge_attr = batch.edge_attr.to(torch.float32)
+        data = batch.mapped_features.data
 
         # checkpointing only helps when autograd is saving activations for a backward pass
         use_checkpoint = self.config.checkpoint and self.training and torch.is_grad_enabled()
@@ -89,9 +85,12 @@ class GINE(Model[GINEConfig]):
         for conv in self._convs:
             if use_checkpoint:
                 # keep only the layer input, and recompute the per edge messages during backward
-                data = checkpoint(self._layer, conv, data, edge_index, edge_attr, use_reentrant=False)  # pyright: ignore[reportAssignmentType]
+                data = checkpoint(
+                    self._layer,
+                    conv, data, batch.edge_index, batch.edge_attr, use_reentrant=False
+                )  # pyright: ignore[reportAssignmentType]
             else:
-                data = self._layer(conv, data, edge_index, edge_attr)
+                data = self._layer(conv, data, batch.edge_index, batch.edge_attr)
 
         data = global_mean_pool(data.float(), batch.batch, size=batch.num_graphs)
         return self._out(data)
