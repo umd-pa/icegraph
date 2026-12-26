@@ -33,8 +33,8 @@ class GraphBatch:
     # weights
     weights:        Tensor
 
-    # mask for padding
-    mask:           Tensor
+    # nodes in each graph, plain ints so no syncs
+    sizes:          tuple[int, ...]
 
     # batch vector and per-graph node offsets
     batch:          Tensor
@@ -89,7 +89,11 @@ class GraphBatch:
             if f.name not in vars(self):
                 continue
 
-            tensor: Tensor | SegmentedTensor = getattr(self, f.name)
+            tensor: Tensor | SegmentedTensor | tuple[int, ...] = getattr(self, f.name)
+
+            # plain numbers stay as they are
+            if isinstance(tensor, tuple):
+                continue
 
             # apply fn to tensor
             mutated = fn(tensor)

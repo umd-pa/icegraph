@@ -161,17 +161,12 @@ class GraphDataset(IterableDataset[GraphBatch]):
 
         batch = np.repeat(np.arange(height, dtype=np.int64), node_counts)
 
-        # build a mask
-        # this is only used for models that pad
-        # build here to avoid GPU syncs within models
-        mask = np.arange(node_counts.max())[None, :] < node_counts[:, None]  # [B, N]
-
         return GraphBatch(
             features=features,
             targets=decode.load_targets(block, excluded=DataRole.TARGETS in exclude_roles),
             auxiliary=decode.load_auxiliary(block, excluded=DataRole.AUXILIARY in exclude_roles),
             weights=decode.load_weights(block, excluded=DataRole.WEIGHTS in exclude_roles),
-            mask=torch.from_numpy(mask),
+            sizes=tuple(node_counts.tolist()),
             batch=torch.from_numpy(batch),
             ptr=torch.from_numpy(ptr)
         )

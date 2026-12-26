@@ -23,8 +23,8 @@ class TransformerLayer(Module):
         self.mlp_norm = LayerNorm(d_model)
         self.mlp = SwiGLU(d_model, hidden_dim, bias)
 
-    def forward(self, x: Tensor, mask: Tensor) -> Tensor:
-        x = x + self.attention(self.attention_norm(x), mask)
+    def forward(self, x: Tensor, sizes: tuple[int, ...]) -> Tensor:
+        x = x + self.attention(self.attention_norm(x), sizes)
         return x + self.mlp(self.mlp_norm(x))
 
 

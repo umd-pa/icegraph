@@ -6,9 +6,9 @@ from __future__ import annotations
 import logging
 from typing import Any, ClassVar
 
-import torch
 from torch import Tensor
 from torch.nn import Module, Sequential, Linear, GELU, ModuleList, LayerNorm
+from torch_geometric.nn import global_mean_pool
 
 from icegraph.common.data import GraphBatch
 from icegraph.engine.components.model import Model
@@ -79,20 +79,6 @@ class GTReco(Model[GTRecoConfig]):
         # override to true to opt in to AMP
         return True
 
-    @staticmethod
-    def _pad(data: Tensor, batch: Tensor, mask: Tensor) -> Tensor:
-        """Give each event its own row: [M, D] -> [B, N, D]. Empty slots are zero."""
-        B, N = mask.shape
-
-        # row in data where each event starts
-        counts = mask.sum(dim=1)
-        start = counts.cumsum(dim=0) - counts
-
-        # where each DOM goes in the padded tensor
-        position = torch.arange(data.size(0), device=data.device) - start[batch]
-        slot = batch * N + position
-        return data.new_zeros(B * N, data.size(1)).index_copy(0, slot, data).view(B, N, -1)
-
     def forward_pass(self, batch: GraphBatch) -> Tensor:
         # we dont care about segments here
         data = batch.mapped_features.data
@@ -105,19 +91,14 @@ class GTReco(Model[GTRecoConfig]):
             data = ge_layer(data, batch.edge_index, batch.edge_attr)
 
         # each DOM mixes with every DOM in its event in the transformer trunk
-        # first pad since xfmr requires same size for all on batch
-        data = self._pad(data, batch.batch, batch.mask)
-
-        # run through each transformer layer
         for xf_layer in self.transformer:
-            data = xf_layer(data, batch.mask)
+            data = xf_layer(data, batch.sizes)
 
         # final layer norm
         data = self.out_norm(data)
 
-        # mean pool over the real DOMs only
-        # [B, N, D] -> [B, D]
-        real = batch.mask.unsqueeze(-1)
-        data = (data.float() * real).sum(dim=1) / real.sum(dim=1).clamp(min=1)
+        # mean pool over the DOMs of each event
+        # [M, D] -> [B, D]
+        data = global_mean_pool(data.float(), batch.batch, size=batch.num_graphs)
 
         return self.out(data)
