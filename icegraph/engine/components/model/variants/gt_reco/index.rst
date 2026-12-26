@@ -19,7 +19,8 @@ Every DOM is represented by a vector of ``d_model`` values, which the model upda
 #. **GINE layers.** Embedded features are encoded through a GINE convolution. See
    [Strategies for Pre-training Graph Neural Networks](https://zitniklab.hms.harvard.edu/publications/papers/pretrain-iclr2020.pdf)
 #. **Transformer layers.** For each DOM, a layer computes attention across all DOMs of its event.
-   Attention runs once per event, so events keep their own size and nothing is padded.
+   Events keep their own size and nothing is padded. On an NVIDIA GPU (Ampere or newer) with ``amp`` on,
+   all events run in one call. Otherwise attention runs once per event.
 #. **Output.** After a final LayerNorm, the vectors of the DOMs are averaged into one
    vector per event. A linear layer projects it to the output width.
 

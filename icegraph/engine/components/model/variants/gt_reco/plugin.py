@@ -91,8 +91,10 @@ class GTReco(Model[GTRecoConfig]):
             data = ge_layer(data, batch.edge_index, batch.edge_attr)
 
         # each DOM mixes with every DOM in its event in the transformer trunk
+        # ptr holds the row where each event starts, varlen_attn needs it in int32
+        ptr = batch.ptr.int()
         for xf_layer in self.transformer:
-            data = xf_layer(data, batch.sizes)
+            data = xf_layer(data, batch.sizes, ptr)
 
         # final layer norm
         data = self.out_norm(data)
