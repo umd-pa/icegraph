@@ -280,6 +280,10 @@ be.
 must be present in the files. The labels cover every muon in the Q frame, so ``muongun``
 requires ``selection`` with both ``drop_coincident`` and ``drop_oversplit`` set to true for accurate counts.
 
+MuonGun fails on an event if the energy losses recorded for one of its muons add up to more than
+the total energy the muon had (not sure why this happens exactly, but it does). These events are dropped with a warning and counted as ``corrupt_muon``
+under ``attrs.LOCAL.dropped``.
+
 The padding is stored under ``attrs.GLOBAL.muongun`` as this must be consistent across loaded shards.
 
 .. code-block:: yaml

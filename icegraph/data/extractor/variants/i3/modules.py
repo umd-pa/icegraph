@@ -38,6 +38,7 @@ def is_sub_event_stream(frame: Any, sub_event_stream: str) -> bool:
 @dataclass
 class DropCounter:
     dropped: dict[str, dict[str, int]] = field(default_factory=dict)
+    corrupt: list[tuple[int, int]] = field(default_factory=list)  # run and event of each event with a corrupt muon
 
 
 def event_selector(config: SelectionConfig, tally: DropCounter, sub_event_stream: str) -> type:
@@ -128,7 +129,7 @@ def charge_cut(config: ChargeCutConfig, tally: DropCounter, sub_event_stream: st
     return ChargeCutter
 
 
-def muongun_labels(config: MuonGunConfig) -> type:
+def muongun_labels(config: MuonGunConfig, tally: DropCounter, sub_event_stream: str) -> type:
     """
     Build a module writing labels of the muon bundle that enters the detector hull, computed with MuonGun, to each
     Q frame: the multiplicity, the number of muons that enter, and the prominence, the share of the bundle energy
@@ -144,6 +145,7 @@ def muongun_labels(config: MuonGunConfig) -> type:
         def __init__(self, context):
             icetray.I3Module.__init__(self, context)
             self._surface = None
+            self._corrupt = False  # whether the last Q frame was dropped
 
         def Geometry(self, frame):
             self._surface = MuonGun.ExtrudedPolygon.from_I3Geometry(frame["I3Geometry"], config.padding)
@@ -152,6 +154,10 @@ def muongun_labels(config: MuonGunConfig) -> type:
         def DAQ(self, frame):
             if self._surface is None:
                 raise RuntimeError("MuonGun labels need the geometry, which no frame before the Q frame held.")
+
+            # make sure tally is set
+            d = tally.dropped.setdefault("corrupt_muon", {"daq": 0, "physics": 0})
+            self._corrupt = False
 
             # MuonGun reads the propagated tree under this name only
             # name the event and the trees the frame does hold, since MuonGun's own error names neither
@@ -172,7 +178,18 @@ def muongun_labels(config: MuonGunConfig) -> type:
                 energies = np.empty(0)
             else:
                 # energy of each muon as it enters the hull
-                entering = MuonGun.muons_at_surface(frame, self._surface)
+                try:
+                    entering = MuonGun.muons_at_surface(frame, self._surface)
+                except RuntimeError as e:
+                    # MuonGun raises this when the losses of a muon add up to more than its energy
+                    # if it failed for some other reason, raise and stop
+                    if "sum of losses is smaller than energy at last checkpoint" not in str(e):
+                        raise
+
+                    self._corrupt = True
+                    d["daq"] += 1
+                    return
+
                 energies = np.array([p.energy for p in entering if p.type in muons])
 
             if config.multiplicity is not None:
@@ -184,6 +201,17 @@ def muongun_labels(config: MuonGunConfig) -> type:
                 frame[config.prominence] = dataclasses.I3Double(prominence)
 
             self.PushFrame(frame)
+
+        def Physics(self, frame):
+            if not self._corrupt:
+                self.PushFrame(frame)
+                return
+
+            # P frames are dropped along with the Q frame
+            if is_sub_event_stream(frame, sub_event_stream):
+                header = frame["I3EventHeader"]
+                tally.corrupt.append((header.run_id, header.event_id))
+                tally.dropped["corrupt_muon"]["physics"] += 1
 
     return MuonGunLabels
 

@@ -77,7 +77,7 @@ class I3Extractor(Extractor[I3ExtractorConfig]):
 
             # labels computed with MuonGun
             if self.config.muongun is not None:
-                tray.Add(muongun_labels(self.config.muongun))
+                tray.Add(muongun_labels(self.config.muongun, drop_counter, self.config.sub_event_stream))
 
             # mc labeler
             if self.config.mclabeler is not None:
@@ -105,6 +105,10 @@ class I3Extractor(Extractor[I3ExtractorConfig]):
 
             with ctx():
                 tray.Execute()
+
+            # logged after the tray ran, since its output may be suppressed while it runs
+            for run, event in drop_counter.corrupt:
+                logger.warning(f"dropped run {run}, event {event} of file {item}, a muon (apparently) lost more energy than it had")
 
             read = self._read(item, out.name)
             if read is None:
