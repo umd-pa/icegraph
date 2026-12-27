@@ -182,8 +182,11 @@ For HTCondor, save this as ``process.sub`` and submit it with ``condor_submit pr
    request_cpus   = 1
    request_memory = 8GB
    request_disk   = 10GB
+   requirements   = (has_avx2 == True)
    on_exit_hold   = (ExitCode =!= 0)
    queue $(jobs)
+
+``requirements`` skips machines without AVX2, which polars needs.
 
 ``on_exit_hold`` keeps failed jobs in the queue. ``condor_q -hold`` lists them, and
 ``condor_release <cluster>.<job>`` runs one again.
