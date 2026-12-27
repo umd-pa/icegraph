@@ -85,7 +85,7 @@ def _run(source: list[Path], outdir: Path, **collector: Any) -> None:
     )
 
     with pipeline:
-        pipeline.execute(nproc=3)
+        pipeline.execute()
 
 
 def _shards(outdir: Path) -> list[tuple[dict[str, Any], pl.DataFrame]]:

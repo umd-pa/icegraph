@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import TypeVar, Generic
+from typing import TypeVar, Generic, Iterator
 from abc import abstractmethod
 from pathlib import Path
 from threading import Timer
@@ -29,8 +29,8 @@ class Stage(Plugin[C, StageContext[I]], Generic[C, I]):
     """
     Abstract base class for a single stage in the data pipeline.
 
-    A Stage consumes input items, processes them, and emits results to an
-    output queue managed by a parent Pipeline.
+    A Stage reads input items, processes them one at a time, and yields each
+    result to the stage after it.
     """
 
     # warning timer if an item is taking too long
@@ -40,8 +40,8 @@ class Stage(Plugin[C, StageContext[I]], Generic[C, I]):
     def _warn(stage: str, i: int, t: float) -> None:
         logger.warning("Stage %s item %d running > %.1fs", stage, i, t)
 
-    def execute(self) -> None:
-        """Consume inputs, process them, and emit results downstream."""
+    def execute(self) -> Iterator[Envelope]:
+        """Process the inputs one at a time and yield each result."""
         logger.debug("stage %s starting", self.name)
 
         try:
@@ -83,14 +83,9 @@ class Stage(Plugin[C, StageContext[I]], Generic[C, I]):
                 # continue if dropped
                 if out is None:
                     logger.warning("item %s dropped at stage %s", item if isinstance(item, Path) else i, self.name)
-                    if self._ctx.tally is not None:
-                        self._ctx.tally.drop(self._ctx.index)
                     continue
 
-                if self._ctx.dst is None:
-                    logger.warning("stage %s has no destination queue", self.name)
-                else:
-                    self._ctx.dst.put(out)  # blocks when full, backpressure
+                yield out
 
         finally:
             logger.debug("stage %s finished consuming", self.name)

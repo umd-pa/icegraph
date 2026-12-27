@@ -4,6 +4,5 @@
 from .network import is_port_available
 from .hashutils import CBORBlake2B
 from .stdout import suppress_output
-from .proctitle import set_proctitle
 
-__all__ = ["is_port_available", "suppress_output", "CBORBlake2B", "set_proctitle"]
+__all__ = ["is_port_available", "suppress_output", "CBORBlake2B"]

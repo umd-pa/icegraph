@@ -4,7 +4,7 @@ Pipeline
 The **pipeline** is the data-processing subsystem. It converts raw source
 files into an ML-ready graph dataset.
 
-A pipeline is a concurrent, stage-based process. It wires these stages in sequence:
+A pipeline is a stage-based process. It wires these stages in sequence:
 
 * an **extractor**, which reads source files and emits envelopes containing extracted data,
 * the **collector**, which packs the envelopes of whole files into larger blocks, each
@@ -14,11 +14,10 @@ A pipeline is a concurrent, stage-based process. It wires these stages in sequen
   weights, etc), and
 * a **writer**, which persists the finished dataset.
 
-Each stage runs on its own thread and communicates with its neighbors through
-bounded queues, so stages execute in parallel and a slow stage exerts
-backpressure on those upstream rather than exhausting memory. A pipeline may also be run as
-multiple independent processes. Shards are numbered starting from 0 in every run, so independent runs
-writing to one directory must each set a different writer ``prefix``.
+All stages run in one process, one shard at a time. To process a dataset in parallel, start
+the same script several times, each time with a different ``job`` number. Each job takes its own
+share of the input files, and all jobs can write to one directory. See
+:doc:`Usage <../usage>` for how to start the jobs on HTCondor and SLURM.
 
 A pipeline is assembled from a configuration that names one extractor, an ordered
 list of processors, and one writer, and optionally configures the collector. Each stage is a

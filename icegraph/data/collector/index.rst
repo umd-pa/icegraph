@@ -34,14 +34,19 @@ Every shard records each input file in it, with events or without, so
 file-count sensitive operations (like weighting, see :doc:`i3-simulation
 <../processor/variants/simulation/index>`) count every file that was processed.
 Shards are numbered in the order their blocks close, which is used to name the output shard (see
-:doc:`Writer <../writer/index>`). Which files share a shard depends on the order
-they finish extraction, so it can differ between runs.
+:doc:`Writer <../writer/index>`). The first number is the position of the job's first file among all
+files, so two jobs never use the same number. Files are read in sorted order, so running a job again
+with the same files, configuration and number of jobs gives the same shards.
 
-The collector runs in one process, in addition to ``nproc``.
+A block never holds files of two jobs, so every job can end with a shard smaller than ``min_bytes``.
+Give each job enough files to reach it.
 
 .. note::
 
-   A group whose files hold no events at all cannot be written and raises.
+   A group whose files hold no events at all cannot be written and raises. Only the files of one job
+   count, so this can happen when each job has few files. If it does, start over with fewer jobs and
+   an empty output directory. Do not leave the failed job out if using simulation weights, since its files would go uncounted and
+   weights would come out too large.
 
 Configuration
 -------------
@@ -78,6 +83,6 @@ defaults.
    processors:
      ...
 
-A block's working frames are held in memory while it is processed, and each processor
-thread can work on a different block, so choose ``min_bytes`` with available memory in
-mind.
+A block's working frames are held in memory while it is processed, so choose ``min_bytes``
+with available memory in mind. As a rough guide, a job needs 1 GB plus 10 times the size of its
+largest block (``min_bytes`` plus up to one file), on top of what IceTray needs.

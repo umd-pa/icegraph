@@ -31,7 +31,8 @@ launched through the provided shim, ``initicetray.sh``, in place of ``python3``:
 
 .. code-block:: bash
 
-   initicetray.sh process.py --source /path/to/i3 --config config/data-proc.yaml
+   initicetray.sh process.py --source /path/to/i3 --outdir /path/to/output \
+       --config config/data-proc.yaml
 
 Training and batch inference run on processed datasets and do not require the shim;
 ordinary ``python`` from within the virtual environment is sufficient.
@@ -80,8 +81,7 @@ Processing
 ----------
 
 A processing script resolves the input files and configuration, then runs the
-pipeline. The source may be a single file, a list of files, or a directory; the
-output location is taken from the writer's configuration.
+pipeline. The source may be a single file, a list of files, or a directory.
 
 .. code-block:: python
 
@@ -95,12 +95,17 @@ output location is taken from the writer's configuration.
    def main() -> None:
        parser = argparse.ArgumentParser()
        parser.add_argument("-i", "--source", required=True, help="File, list, or directory")
+       parser.add_argument("-o", "--outdir", required=True, help="Directory to write the shards to")
        parser.add_argument("-c", "--config", required=True, help="Path to the pipeline config")
+       parser.add_argument("--job", type=int, default=0, help="Number of this job, starting at 0")
+       parser.add_argument("--jobs", type=int, default=1, help="How many jobs share the files")
        args = parser.parse_args()
 
        configure_logging(level="info")
 
-       with Pipeline.from_yaml(args.source, Path(args.config)) as pipeline:
+       with Pipeline.from_yaml(
+           args.source, Path(args.outdir), Path(args.config), job=args.job, jobs=args.jobs
+       ) as pipeline:
            pipeline.execute()
 
 
@@ -133,10 +138,70 @@ The matching configuration names the stages:
      name: zarr
      kwargs: { chunk_size: 8 }
 
-Processing is independent per input file, so a large dataset can be processed by
-launching the script as several parallel jobs. Shards are numbered from 0 in every run, so
-jobs writing to one directory should each set a different writer ``prefix``. Overlapping names
-will be overwritten.
+Processing in parallel
+~~~~~~~~~~~~~~~~~~~~~~
+
+The script runs as one process. To process a large dataset faster, start it several times with
+the same arguments and a different ``--job``. The files are sorted and split evenly over the
+jobs. With 1000 files and ``--jobs 10``, job 0 takes files 1 to 100, job 1 takes files 101 to
+200, and so on. All jobs can write to the same output directory.
+
+Every job must get the same source, configuration and ``--jobs``, and the source files must not
+change until all jobs are done. To run a failed job again, start it with the same arguments. If
+anything else changed, start over with an empty output directory (see
+:doc:`Writer <data/writer/index>`).
+
+HTCondor and SLURM can both start the jobs through one small script, ``process.sh``:
+
+.. code-block:: bash
+
+   #!/bin/bash
+   # process.sh JOB JOBS
+   cd /path/to/icegraph
+   export POLARS_MAX_THREADS=1  # the CPUs requested per job, polars uses every core otherwise
+   ./initicetray.sh process.py -i /path/to/i3 -o /path/to/output -c config/data-proc.yaml \
+       --job $1 --jobs $2
+
+Make it executable and create a directory for the logs:
+
+.. code-block:: bash
+
+   chmod +x process.sh
+   mkdir -p logs
+
+For HTCondor, save this as ``process.sub`` and submit it with ``condor_submit process.sub``:
+
+.. code-block:: text
+
+   jobs           = 100
+   executable     = process.sh
+   arguments      = $(Process) $(jobs)
+   output         = logs/$(Cluster).$(Process).out
+   error          = logs/$(Cluster).$(Process).err
+   log            = logs/$(Cluster).log
+   request_cpus   = 1
+   request_memory = 8GB
+   request_disk   = 10GB
+   on_exit_hold   = (ExitCode =!= 0)
+   queue $(jobs)
+
+``on_exit_hold`` keeps failed jobs in the queue. ``condor_q -hold`` lists them, and
+``condor_release <cluster>.<job>`` runs one again.
+
+For SLURM, submit an array:
+
+.. code-block:: bash
+
+   sbatch --array=0-99 --cpus-per-task=1 --mem=8G --time=12:00:00 --output=logs/%A_%a.out \
+       --wrap './process.sh $SLURM_ARRAY_TASK_ID 100'
+
+To run failed jobs again, submit the same command with only their numbers, for example
+``--array=17,42``. Leave the 100 as it is.
+
+The memory a job needs depends on the shard size (see :doc:`Collector <data/collector/index>`).
+Temporary files go to ``$TMPDIR``. HTCondor sets it to a directory it deletes after the job.
+SLURM does not, so if your site has a temporary directory for each job, set ``TMPDIR`` to it in
+``process.sh``. Otherwise a stopped job leaves an ``icegraph_*`` directory in ``/tmp``.
 
 Training
 --------

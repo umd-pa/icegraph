@@ -29,21 +29,20 @@ class SplitMapper(Processor[SplitMapConfig]):
     version: ClassVar[int] = 1
 
     _warning_emitted: bool
-    _counter: int
 
     @classmethod
     def validate_config(cls, config: dict[str, Any]) -> SplitMapConfig:
         return SplitMapConfig(**config)
 
     def build(self) -> None:
-        self._counter = 0
         self._warning_emitted = False
 
     def _process(self, item: Envelope) -> Envelope | None:
         active = self._require_active(item)
         main = item.tmp[active]
 
-        rng = np.random.default_rng(self.config.seed + self._counter)
+        # no two jobs use the same shard number, so every shard gets its own split
+        rng = np.random.default_rng(self.config.seed + item.shard)
         weights = np.asarray(self.config.weights, dtype=np.float64)
 
         # stash the split map in attrs
@@ -58,8 +57,5 @@ class SplitMapper(Processor[SplitMapConfig]):
                 "This warning is shown once and will be suppressed for the rest of program execution."
             )
             self._warning_emitted = True
-
-        # increment counter for seed
-        self._counter += 1
 
         return item

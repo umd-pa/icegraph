@@ -59,12 +59,17 @@ Set the path to your I3 file(s). This can be either a path to one I3 file, a lis
 source_files: str | Path | list[str | Path] = Path("path/to/dir(s)_or_file(s)")
 ```
 
+Set the directory to write the processed dataset to.
+```
+outdir: str | Path = Path("path/to/output")
+```
+
 Initialize the pipeline from config and source files, then execute to process.
 ```
-with Pipeline.from_yaml(source_files, config_path) as pipeline:
+with Pipeline.from_yaml(source_files, outdir, config_path) as pipeline:
     pipeline.execute()
 ```
-The pipeline can be run in parallel as separate processes.
+To process in parallel, start the script several times with the same `jobs` and a different `job`, for example `Pipeline.from_yaml(source_files, outdir, config_path, job=0, jobs=10)`. Each job takes its own share of the files. The [documentation](https://umd-pa.github.io/icegraph) shows how to do this on HTCondor and SLURM.
 
 ### Training
 

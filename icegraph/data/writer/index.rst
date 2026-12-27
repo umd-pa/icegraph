@@ -20,12 +20,16 @@ pipeline.
 Each :doc:`collected <../collector/index>` block is written as one shard, named as:
 ``{prefix}.shard.{index}{suffix}``, or ``shard.{index}{suffix}``
 without a prefix, where ``index`` is zero padded to six digits (``corsika.shard.000012.zarr``).
-``index`` represents the order in which the blocks were dispatched from the collector.
+``index`` is the shard number given by the collector. Two jobs never use the same number, so all
+jobs of a run can write to one directory without a ``prefix``. Some numbers are skipped.
 
-Shards are numbered starting from 0 in every run, so a shard left in the output directory by an
-earlier run is overwritten or mixed in with this one. The pipeline warns when the
-output directory is not empty. Independent runs writing to one directory must each set a
-different ``prefix``.
+Running a job again with the same files, configuration and number of jobs replaces its own shards.
+If any of these changed, use an empty output directory, or shards left by the earlier run are mixed
+in with the new ones. Job 0 warns when the output directory is not empty. Runs over different
+sources must each set a different ``prefix`` to write to one directory.
+
+A job that is stopped while writing can leave a ``.tmp`` file or directory behind. It is never read
+and can be deleted once no job is running.
 
 Every writer takes:
 

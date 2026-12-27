@@ -130,6 +130,13 @@ def configure_logging(
                 "level": level,
                 "formatter": "json",
             }
+        elif not (console.is_terminal or console.is_jupyter):
+            # the output goes to a file, where rich would wrap every line at 80 characters
+            handlers["console"] = {
+                "class": "icegraph.logging.DynamicStderrHandler",
+                "level": level,
+                "formatter": "standard",
+            }
         else:
             # Rich console logging (plays nicely with Progress/Live)
             handlers["console"] = {

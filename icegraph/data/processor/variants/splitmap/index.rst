@@ -4,7 +4,8 @@ SplitMap
 :doc:`Processor <../../index>` that assigns each event to a dataset split (for
 example train, validation, or test) using a seeded random map. The ``weights`` give
 the relative proportion of each split, and the assignment is deterministic for a
-given seed so splits are reproducible.
+given seed so splits are reproducible, as long as the files, configuration and number of
+jobs stay the same.
 
 Configuration
 -------------

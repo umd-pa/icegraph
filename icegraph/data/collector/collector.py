@@ -54,17 +54,13 @@ class Collector(Plugin[CollectorConfig, StageContext[Envelope]]):
     def build(self) -> None:
         return
 
-    def execute(self) -> None:
-        """Collect every envelope from the source and emit the blocks downstream."""
-        assert self._ctx.dst is not None
+    def execute(self) -> Iterator[Envelope]:
+        """Collect every envelope from the source and yield the blocks."""
+        return self.collect(self._ctx.src, self._ctx.first_shard)
 
-        for block in self.collect(self._ctx.src):
-            self._ctx.dst.put(block)  # blocks when full, backpressure
-
-    def collect(self, items: Iterable[Envelope]) -> Iterator[Envelope]:
-        """Collect envelopes into blocks, numbering each in the order it closes."""
+    def collect(self, items: Iterable[Envelope], shard: int = 0) -> Iterator[Envelope]:
+        """Collect envelopes into blocks, numbering each in the order it closes, starting at ``shard``."""
         blocks: dict[str, _Block] = {}
-        shard = 0
 
         for item in items:
             group = self._group(item)
@@ -99,7 +95,7 @@ class Collector(Plugin[CollectorConfig, StageContext[Envelope]]):
                 raise RuntimeError(
                     f"No file of group '{group}' holds events, so its {len(block.parts)} file(s) have no shard "
                     f"to be counted in. If they belong to a set whose other files are in another directory, "
-                    f"set 'group_by: all'."
+                    f"set 'group_by: all'. If other jobs have them, start fewer jobs."
                 )
 
             yield self._merge(block, shard)

@@ -260,7 +260,7 @@ def _write_block(env: Envelope, *, simulation: dict[str, Any] | None, outdir: Pa
     env.devivify()
 
     writer = WriterFactory.create("zarr", chunk_size=8)
-    writer.attach(StageContext(src=(), dst=None, scratch=outdir, index=0, total=1, outdir=outdir))
+    writer.attach(StageContext(src=(), scratch=outdir, index=0, total=1, outdir=outdir))
     writer._process(env)
 
 
