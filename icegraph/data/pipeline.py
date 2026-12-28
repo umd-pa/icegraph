@@ -62,7 +62,7 @@ class Pipeline:
         self._jobs = jobs
 
         # sorted so that every job sees the files in the same order
-        files: list[Path] = sorted(source.resolve(getattr(extractor, "file_ext")))
+        files: list[Path] = sorted(source.resolve(getattr(extractor, "file_ext"), recursive=True))
 
         # prevent double reads
         if len({path.resolve() for path in files}) != len(files):
