@@ -53,3 +53,9 @@ class SGD(Optimizer[Config]):
         if self._opt is None:
             raise RuntimeError("Optimizer not built")
         self._opt.zero_grad(set_to_none=set_to_none)
+
+    @property
+    def torch_optimizer(self) -> _SGD:
+        if self._opt is None:
+            raise RuntimeError("Optimizer not built")
+        return self._opt

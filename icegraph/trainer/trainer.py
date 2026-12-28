@@ -144,6 +144,10 @@ class Trainer(Engine[TrainerConfig]):
             # step the optimizer to update weights
             self.optimizer.step()
 
+            # let the scheduler set the learning rate for the next batch
+            if self.scheduler is not None:
+                self.scheduler.step_batch()
+
         # update metrics
         self.metrics.update(out.detach(), batch.mapped_targets.detach(), split)  # use out and targets which are normalized
 
@@ -273,6 +277,12 @@ class Trainer(Engine[TrainerConfig]):
         self.bijector       = self.components.require(ComponentKind.BIJECTOR,       required_by=type(self))
         self.edges          = self.components.require(ComponentKind.EDGES,          required_by=type(self))
 
+        # optional, the learning rate stays constant without a scheduler
+        self.scheduler = (
+            self.components.require(ComponentKind.SCHEDULER, required_by=type(self))
+            if ComponentKind.SCHEDULER in self.components else None
+        )
+
         # build each splits loader now, which also sets up the decoders it reads with
         splits = self._splits()
         with self.status.task("Building dataloaders", total=len(splits)) as task:
@@ -292,8 +302,8 @@ class Trainer(Engine[TrainerConfig]):
         ctx = context.TrainEndContext(engine=self, loss=loss)
         self.callbacks.fire("on_train_end", ctx)
 
-    def _run_validation_epoch(self) -> None:
-        """Run a single validation epoch."""
+    def _run_validation_epoch(self) -> float:
+        """Run a single validation epoch and return the loss."""
         ctx = context.ValidationBeginContext(engine=self)
         self.callbacks.fire("on_validation_begin", ctx)
 
@@ -302,6 +312,8 @@ class Trainer(Engine[TrainerConfig]):
 
         ctx = context.ValidationEndContext(engine=self, loss=loss)
         self.callbacks.fire("on_validation_end", ctx)
+
+        return loss.item()  # already on the cpu
 
     def _run_test_epoch(self) -> None:
         """Run a single test epoch."""
@@ -339,13 +351,15 @@ class Trainer(Engine[TrainerConfig]):
             # train on all ranks
             self._run_training_epoch()
 
+            val_loss: float | None = None
+
             # validate only on main rank
             if (
                 self.state.is_main_process()
                 and self.config.val_interval > 0
                 and (self.current_epoch + 1) % self.config.val_interval == 0
             ):
-                self._run_validation_epoch()
+                val_loss = self._run_validation_epoch()
 
             # test only once at end, on main rank
             if (
@@ -356,6 +370,12 @@ class Trainer(Engine[TrainerConfig]):
 
             ctx = context.EpochEndContext(engine=self)
             self.callbacks.fire("on_epoch_end", ctx)
+
+            # only the main rank has the validation loss
+            # every rank needs it, otherwise their learning rates could differ
+            if self.scheduler is not None:
+                self.scheduler.step_epoch(self.state.broadcast(val_loss))
+                logger.info("learning rate is now %.5g", self.optimizer.torch_optimizer.param_groups[0]["lr"])
 
             self.state.barrier()  # keep ranks in lockstep (no-op if not DDP)
 

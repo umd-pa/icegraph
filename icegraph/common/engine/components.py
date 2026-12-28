@@ -13,6 +13,7 @@ class ComponentKind(StrEnum):
     MODEL       = "model"
     EDGES       = "edges"
     OPTIMIZER   = "optimizer"
+    SCHEDULER   = "scheduler"
 
     @classmethod
     def all(cls) -> tuple[ComponentKind, ...]:

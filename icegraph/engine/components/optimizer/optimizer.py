@@ -6,6 +6,8 @@ from __future__ import annotations
 from typing import TypeVar
 from abc import abstractmethod, ABC
 
+import torch
+
 from ..component import Component
 
 __all__ = ["Optimizer"]
@@ -23,3 +25,8 @@ class Optimizer(Component[C], ABC):
     @abstractmethod
     def zero_grad(self, set_to_none: bool = True) -> None:
         ...
+
+    @property
+    def torch_optimizer(self) -> torch.optim.Optimizer:
+        """The underlying torch optimizer. Only needed when used with a scheduler."""
+        raise NotImplementedError(f"{type(self).__name__} must implement 'torch_optimizer' to be used with a scheduler.")

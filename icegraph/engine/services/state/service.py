@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar, TYPE_CHECKING
+from typing import Any, ClassVar, TypeVar, TYPE_CHECKING
 from typing_extensions import override
 import os
 
@@ -22,6 +22,9 @@ if TYPE_CHECKING:
     from icegraph.engine.components.model import Model
 
 __all__ = ["StateService"]
+
+
+T = TypeVar("T")
 
 
 class StateService(Service[StateConfig]):
@@ -104,6 +107,15 @@ class StateService(Service[StateConfig]):
         """Wait for all processes to reach this barrier."""
         if self.is_ddp():
             dist.barrier()
+
+    def broadcast(self, value: T) -> T:
+        """Returns the main process's value on every process."""
+        if not self.is_ddp():
+            return value
+
+        values = [value]
+        dist.broadcast_object_list(values, src=0, device=self.device)
+        return values[0]
 
     def is_ddp(self) -> bool:
         return dist.is_available() and dist.is_initialized() and self.world > 1

@@ -18,6 +18,7 @@ from .bijector import Bijector, BijectorFactory
 from .edges import EdgeBuilder, EdgeBuilderFactory
 from .model import Model, ModelFactory
 from .optimizer import Optimizer, OptimizerFactory
+from .scheduler import Scheduler, SchedulerFactory
 
 if TYPE_CHECKING:
     from ..services import ServiceManager
@@ -36,6 +37,7 @@ _BUILD_ORDER: tuple[ComponentKind, ...] = (
     ComponentKind.EDGES,
     ComponentKind.MODEL,
     ComponentKind.OPTIMIZER,
+    ComponentKind.SCHEDULER,
 )
 
 
@@ -63,6 +65,8 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
     def require(self, component: Literal[ComponentKind.MODEL], *, required_by: type[Any] | None = None) -> Model[Any]: ...
     @overload
     def require(self, component: Literal[ComponentKind.OPTIMIZER], *, required_by: type[Any] | None = None) -> Optimizer[Any]: ...
+    @overload
+    def require(self, component: Literal[ComponentKind.SCHEDULER], *, required_by: type[Any] | None = None) -> Scheduler[Any]: ...
     @overload
     def require(self, component: ComponentKind, *, required_by: type[Any] | None = None) -> Component[Any]: ...
 
@@ -99,7 +103,8 @@ class ComponentManager(Mapping[ComponentKind, Component[Any]]):
             ComponentKind.MODEL: ModelFactory,
             ComponentKind.BIJECTOR: BijectorFactory,
             ComponentKind.EDGES: EdgeBuilderFactory,
-            ComponentKind.OPTIMIZER: OptimizerFactory
+            ComponentKind.OPTIMIZER: OptimizerFactory,
+            ComponentKind.SCHEDULER: SchedulerFactory
         }[kind]
 
     @classmethod

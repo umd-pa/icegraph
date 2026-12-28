@@ -37,12 +37,19 @@ class _ComponentGroup(BaseModel):
         return data
 
     def as_mapping(self) -> dict[ComponentKind, ComponentConfig]:
-        return {ComponentKind(k): v for k, v in dict(self).items()}
+        # an optional component that is not configured is None
+        return {ComponentKind(k): v for k, v in dict(self).items() if v is not None}
 
 
-def component_group(*kinds: ComponentKind, name: str) -> type[_ComponentGroup]:
+def component_group(
+        *kinds: ComponentKind,
+        optional: tuple[ComponentKind, ...] = (),
+        name: str
+) -> type[_ComponentGroup]:
+    """Build a config model with one field per kind. Kinds listed in ``optional`` may be left out."""
     fields: dict[str, Any] = {
-        kind.value: (ComponentConfig, ...) for kind in kinds
+        kind.value: (ComponentConfig | None, None) if kind in optional else (ComponentConfig, ...)
+        for kind in kinds
     }
     model = create_model(
         name,

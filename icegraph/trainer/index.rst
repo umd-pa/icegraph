@@ -51,7 +51,8 @@ It uses the :doc:`state <../engine/services/state/index>`, :doc:`record
 :doc:`metrics <../engine/services/metrics/index>`, :doc:`decode
 <../engine/services/decode/index>`, and :doc:`tasks <../engine/services/tasks/index>`
 services, and the full set of :doc:`components
-<../engine/components/index>` (model, bijector, edges, optimizer).
+<../engine/components/index>` (model, bijector, edges, optimizer, and optionally a
+scheduler).
 
 How it works
 ------------
@@ -59,7 +60,9 @@ How it works
 Each epoch runs the training split, updating the model through the optimizer against
 the loss. The loss is the sum of the losses of the targets, and each target's
 :doc:`task <../engine/services/tasks/task/index>` computes the loss for its own part
-of the model output. Every ``val_interval`` epochs the trainer runs the validation split, where
+of the model output. If a :doc:`scheduler <../engine/components/scheduler/index>` is
+configured, it changes the learning rate as training goes on.
+Every ``val_interval`` epochs the trainer runs the validation split, where
 it computes metrics and serves predictions to callbacks but performs no weight
 updates. A final test pass evaluates the trained model. The run is reproducible
 through the state service's seed, and can be scaled across ranks with the

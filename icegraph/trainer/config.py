@@ -24,6 +24,7 @@ TrainerServiceConfig = service_group(
 
 TrainerComponentConfig = component_group(
     *ComponentKind.all(),
+    optional=(ComponentKind.SCHEDULER,),
     name="TrainerComponentConfig"
 )
 

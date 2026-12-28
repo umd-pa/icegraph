@@ -12,6 +12,7 @@ engine configuration, one per kind:
 * **edges**, which builds graph connectivity on the accelerator from node feature
   columns
 * **optimizer**, the optimization algorithm that updates model weights
+* **scheduler**, which changes the learning rate during training. This one is optional
 
 A component is the composition of two objects: it is a PyTorch ``Module`` and an
 IceGraph :doc:`plugin <../../common/plugins/index>` at once. From the module it
@@ -28,3 +29,4 @@ A component tracks the device it currently occupies.
    bijector/index
    edges/index
    optimizer/index
+   scheduler/index

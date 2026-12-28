@@ -48,6 +48,9 @@ training loop calls:
    Apply one optimization update.
 ``zero_grad(self, set_to_none=True) -> None``
    Clear the accumulated gradients.
+``torch_optimizer``
+   Property that returns the underlying torch optimizer. Only needed when the optimizer
+   is used with a :doc:`scheduler <../scheduler/index>`.
 
 The underlying algorithm is typically constructed in ``on_attach``, where the model
 component (and therefore its parameters) is available.
@@ -55,6 +58,8 @@ component (and therefore its parameters) is available.
 .. code-block:: python
 
    from typing import Any, ClassVar
+
+   import torch
 
    from icegraph.common.engine import ComponentKind
    from icegraph.engine.components.optimizer import Optimizer, OptimizerFactory
@@ -80,6 +85,10 @@ component (and therefore its parameters) is available.
            ...
 
        def zero_grad(self, set_to_none: bool = True) -> None:
+           ...
+
+       @property
+       def torch_optimizer(self) -> torch.optim.Optimizer:
            ...
 
    OptimizerFactory.register(MyOptimizer)
