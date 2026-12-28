@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from torch import Tensor
-from torch.nn import Module, LayerNorm, Linear
+from torch.nn import Module, LayerNorm, Linear, Dropout
 from torch_geometric.nn import GINEConv
 
 from .swiglu import SwiGLU
@@ -19,13 +19,14 @@ class TransformerLayer(Module):
     def __init__(self, d_model: int, heads: int, dropout: float, hidden_dim: int | None = None, bias: bool = True) -> None:
         super().__init__()
         self.attention_norm = LayerNorm(d_model)
-        self.attention = SelfAttention(d_model, heads, dropout)
+        self.attention = SelfAttention(d_model, heads, 0.)
         self.mlp_norm = LayerNorm(d_model)
         self.mlp = SwiGLU(d_model, hidden_dim, bias)
+        self.drop = Dropout(dropout)
 
     def forward(self, x: Tensor, sizes: tuple[int, ...], ptr: Tensor) -> Tensor:
-        x = x + self.attention(self.attention_norm(x), sizes, ptr)
-        return x + self.mlp(self.mlp_norm(x))
+        x = x + self.drop(self.attention(self.attention_norm(x), sizes, ptr))
+        return x + self.drop(self.mlp(self.mlp_norm(x)))
 
 
 class GINEConvLayer(Module):
