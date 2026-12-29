@@ -89,6 +89,6 @@ class PrecisionRecallPlotter(BHistogramReducer):
 
         plot.set_legend_location(x=0.02, y=0.02, xanchor="left", yanchor="bottom")
 
-        path = trainer.plotdir / "precision_recall" / f"{label}.PR.{epoch + 1}.html"
+        path = trainer.plotdir / "precision_recall" / f"{label}.PR.{trainer.split.value}.{epoch + 1}.html"
         plot.plot(artifacts, path)
         logger.info("new precision-recall plot saved: %s", str(path))

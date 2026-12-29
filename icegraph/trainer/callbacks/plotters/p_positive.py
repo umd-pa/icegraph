@@ -87,6 +87,6 @@ class BinaryPPositivePlotter(BHistogramReducer):
         plot.set_ylabel(self.get_count_label(label))
 
         # plot
-        path = trainer.plotdir / "p_positive" / f"{label}.p_positive.{epoch + 1}.html"
+        path = trainer.plotdir / "p_positive" / f"{label}.p_positive.{trainer.split.value}.{epoch + 1}.html"
         plot.plot(artifacts, path, log_count=self.axis_layout[label].log_count)
         logger.info(f"new positive-class probability plot saved: %s", str(path))

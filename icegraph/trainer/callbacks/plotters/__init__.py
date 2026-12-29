@@ -9,7 +9,6 @@ from .roc import ROCPlotter
 from .p_positive import BinaryPPositivePlotter
 from .p_positive_aux import PPositiveAuxPlotter
 from .pr import PrecisionRecallPlotter
-from .metrics import MetricsPlotter
 
 
 __all__ = [
@@ -20,6 +19,5 @@ __all__ = [
     "ROCPlotter",
     "BinaryPPositivePlotter",
     "PPositiveAuxPlotter",
-    "PrecisionRecallPlotter",
-    "MetricsPlotter"
+    "PrecisionRecallPlotter"
 ]

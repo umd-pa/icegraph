@@ -91,7 +91,7 @@ class ROCPlotter(BHistogramReducer):
 
         plot.set_legend_location(x=0.98, y=0.02, xanchor="right", yanchor="bottom")
 
-        path = trainer.plotdir / "ROC" / f"{label}.roc.{epoch + 1}.html"
+        path = trainer.plotdir / "ROC" / f"{label}.roc.{trainer.split.value}.{epoch + 1}.html"
         plot.plot(artifacts, path)
 
         logger.info("new ROC plot saved: %s", str(path))

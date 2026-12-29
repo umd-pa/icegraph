@@ -95,6 +95,6 @@ class ParityPlotter(BHistogramReducer):
         plot.set_zlabel(self.get_count_label(label))
 
         # plot
-        path = trainer.plotdir / "parity" / f"{label}.parity.{epoch + 1}.html"
+        path = trainer.plotdir / "parity" / f"{label}.parity.{trainer.split.value}.{epoch + 1}.html"
         plot.plot(artifacts, path, log_count=self.axis_layout[label].log_count)
         logger.info(f"new parity plot saved: %s", str(path))

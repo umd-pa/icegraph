@@ -95,6 +95,6 @@ class BiasPlotter(BHistogramReducer):
         plot.set_zlabel(self.get_count_label(label))
 
         # plot
-        path = trainer.plotdir / "bias" / f"{label}.bias.{trainer.current_epoch + 1}.html"
+        path = trainer.plotdir / "bias" / f"{label}.bias.{trainer.split.value}.{trainer.current_epoch + 1}.html"
         plot.plot(artifacts, path, log_count=self.axis_layout[label].log_count)
         logger.info(f"new bias plot saved: %s", str(path))

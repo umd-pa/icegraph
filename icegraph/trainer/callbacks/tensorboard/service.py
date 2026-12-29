@@ -4,12 +4,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 import subprocess
+import sys
 import atexit
 from contextlib import suppress
 
 from torch.utils.tensorboard import SummaryWriter
 
+from icegraph.common.data import Split
 from icegraph.utils import is_port_available
 
 __all__ = ["TensorBoardService"]
@@ -25,25 +28,19 @@ class TensorBoardService:
     """
 
     def __init__(self, log_dir: str | Path, *, port: int = 6006):
-        """
-        Initialize the TensorBoardService logger.
+        self.log_dir = Path(log_dir)
 
-        Args:
-            log_dir (Union[str, Path]): The directory where TensorBoardService logs will be stored.
-        """
-        self.log_dir = log_dir
+        # each split logs to its own folder, so train, val and test are separate lines in the same chart
+        # purge_step=0 hides the points an earlier run left in the same folder
+        self._writers = {
+            split: SummaryWriter(log_dir=str(self.log_dir / split.value), purge_step=0) for split in Split.all()
+        }
 
-        # init tensorboard
-        self._writer = SummaryWriter(log_dir=str(self.log_dir))
+        # the server prints to this file aince printing to the terminal would break the console dashboard
+        self._server_log = self.log_dir / "tensorboard.log"
 
         # cache port
         self._port = port
-
-        if not is_port_available(self._port):
-            raise RuntimeError(
-                f"Failed to launch TensorBoardService. "
-                f"Specified port {self._port} is already being used by another process."
-            )
 
         self._process: subprocess.Popen | None = None
 
@@ -51,43 +48,58 @@ class TensorBoardService:
         atexit.register(self.close)
 
     def __del__(self) -> None:
-        """
-        Destructor that ensures TensorBoardService is shut down on object deletion.
-        """
         with suppress(Exception):
             self.close()
 
-    @property
-    def writer(self) -> SummaryWriter:
+    def writer(self, split: Split) -> SummaryWriter:
         """
-        Get the internal SummaryWriter instance.
+        Get the SummaryWriter for a split.
 
         Returns:
             SummaryWriter: The PyTorch TensorBoard SummaryWriter.
         """
-        return self._writer
+        return self._writers[split]
 
-    def launch(self) -> tuple[int, int]:
+    def launch(self) -> None:
         """
-        Launch a TensorBoard instance.
+        Launch a TensorBoard instance. If the port is taken, log a warning and continue training
         """
-        self._process = subprocess.Popen([
-            "tensorboard",
-            "--logdir", str(self.log_dir),
-            "--port", str(self._port)
-        ])
+        if not is_port_available(self._port):
+            logger.warning(
+                "port %d is already in use, TensorBoard was not started. Metrics are still saved to %s",
+                self._port, self.log_dir
+            )
+            return
+
+        with open(self._server_log, "w") as log:
+            self._process = subprocess.Popen([
+                sys.executable, "-P", str(Path(__file__).with_name("plots_tab.py")),
+                "--logdir", str(self.log_dir),
+                "--port", str(self._port),
+                "--parent", str(os.getpid())
+            ], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
 
         logger.info(
             f"%s started with PID=%d at http://localhost:%d",
             type(self).__name__, self._process.pid, self._port
         )
 
-        return self._process.pid, self._port
+    def warn_if_stopped(self) -> None:
+        """Log a warning once if the server stopped on its own."""
+        if self._process is None or self._process.poll() is None:
+            return
+
+        self._process = None
+        logger.warning(
+            "TensorBoard has stopped, see %s for the reason. Metrics are still saved to %s",
+            self._server_log, self.log_dir
+        )
 
     def close(self) -> None:
         """Shut down any active TensorBoardService instance if running."""
         with suppress(Exception):
-            self._writer.close()
+            for writer in self._writers.values():
+                writer.close()
 
         proc = self._process
         self._process = None  # clear early to avoid double-shutdown races

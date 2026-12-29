@@ -266,7 +266,7 @@ Callbacks
 ~~~~~~~~~
 
 :doc:`Callbacks <engine/callbacks/index>` observe a run without altering it
-(console logging, metric plotting, checkpoint export, TensorBoard). Register them
+(console logging, plotting, checkpoint export, TensorBoard). Register them
 before calling ``execute`` by passing a ``CallbackSpec`` naming the callback class
 and its keyword arguments:
 
