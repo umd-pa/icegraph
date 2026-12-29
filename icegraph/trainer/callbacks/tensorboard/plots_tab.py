@@ -91,6 +91,10 @@ export async function render() {
 }
 """
 
+# safari looks for the page in /data, other browsers in /data/plugin/icegraph_plots
+# this path exists in both places
+_PAGE_PATH = "/plugin/icegraph_plots/page.js"
+
 
 class PlotsTab(base_plugin.TBPlugin):
     """TensorBoard tab that shows the newest plot from every plotter."""
@@ -106,10 +110,15 @@ class PlotsTab(base_plugin.TBPlugin):
         return True
 
     def frontend_metadata(self) -> base_plugin.FrontendMetadata:
-        return base_plugin.FrontendMetadata(es_module_path="/page.js", tab_name="Plots")
+        return base_plugin.FrontendMetadata(es_module_path=_PAGE_PATH, tab_name="Plots")
 
     def get_plugin_apps(self) -> dict[str, Any]:
-        return {"/page.js": self._send_page, "/newest": self._send_newest, "/plot": self._send_plot}
+        return {
+            "/page.js": self._send_page,
+            _PAGE_PATH: self._send_page,
+            "/newest": self._send_newest,
+            "/plot": self._send_plot
+        }
 
     @Request.application
     def _send_page(self, request: Request) -> Response:

@@ -4,16 +4,18 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 import os
 import subprocess
 import sys
 import atexit
 from contextlib import suppress
 
-from torch.utils.tensorboard import SummaryWriter
-
 from icegraph.common.data import Split
 from icegraph.utils import is_port_available
+
+if TYPE_CHECKING:
+    from torch.utils.tensorboard import SummaryWriter
 
 __all__ = ["TensorBoardService"]
 
@@ -28,6 +30,15 @@ class TensorBoardService:
     """
 
     def __init__(self, log_dir: str | Path, *, port: int = 6006):
+        # do not move these imports to the top of the file
+        # every data loader worker imports this file, so each one would load tensorboard and print its messages
+        from tensorboard import compat
+
+        # tensorboard loads tensorflow if it is installed, and tensorflow prints a lot, this turns that off
+        compat.notf = True  # type: ignore
+
+        from torch.utils.tensorboard import SummaryWriter
+
         self.log_dir = Path(log_dir)
 
         # each split logs to its own folder, so train, val and test are separate lines in the same chart
