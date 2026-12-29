@@ -2,8 +2,9 @@
 # Developed by Taylor St Jean
 
 from .task import Task
+from .config import BaseTaskConfig
 from .factory import TaskFactory
 from .layout import TaskLayout, TaskHead, TaskSubLayout
 from .types import TaskContext
 
-__all__ = ["Task", "TaskFactory", "TaskLayout", "TaskHead", "TaskSubLayout", "TaskContext"]
+__all__ = ["Task", "BaseTaskConfig", "TaskFactory", "TaskLayout", "TaskHead", "TaskSubLayout", "TaskContext"]

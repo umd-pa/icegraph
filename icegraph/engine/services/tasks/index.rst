@@ -41,6 +41,33 @@ stops with an error.
 Inference does not use this service. A trained model stores what it needs from the
 layout in its checkpoint.
 
+Weighting the loss
+------------------
+
+A target can weight its loss with the event weights computed by the
+:doc:` decoder <../decode/records/index>`. Set ``sample_weights`` in the
+target's ``kwargs``:
+
+- ``direct`` multiplies the loss of each event by its weight.
+- ``inverse`` multiplies it by ``1 / weight``. Events with a weight of zero are left out.
+- ``null`` (the default) weights every event equally.
+
+.. code-block:: yaml
+
+   services:
+     tasks:
+       targets:
+         prominence:
+           name: regression
+           kwargs:
+             sample_weights: inverse
+
+With ``reduction: mean`` the result is divided by the total weight of the batch, so only
+the relative sizes of the weights matter. With ``reduction: sum`` it is not divided.
+
+If the dataset has no weights, such as real data, the run stops with an error. Metrics
+and plots are not weighted (for now).
+
 Configuration
 -------------
 

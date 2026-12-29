@@ -55,18 +55,20 @@ the target name (``target``), the number of stored columns under that name
 (``target_width``), and the decode service (``decode``) for anything else it needs
 from the dataset, such as statistics or class lists.
 
+A task only computes sample-wise error. ``Task`` weights them and computes the loss.
 ``width(self) -> int``
    The number of model output columns the target needs.
-``loss(self, out, target, weights) -> Tensor``
-   The scalar loss for the target. ``out`` is the tensor returned by ``slice``, and
-   ``target`` holds the target's columns.
+``error(self, out, target) -> tuple[Tensor, Tensor]``
+   The errors, and how much each one counts in the mean. Both are 2D, with one row per
+   event. Any entries that are left out must have an error of 0 and count 0 (or ``False``).
+   ``out`` is the tensor returned by ``slice``, and ``target`` holds the target's columns.
 ``slice(self, out, start, stop) -> Tensor``
    Optional. Cut the target's part out of the model output, given its column range.
    Defaults to ``out[:, start:stop]``.
 ``drop_ignored(self, target) -> Tensor``
-   Optional. Return the target with ignored values set to NaN. ``loss`` must skip those
-   NaN values. ``target`` is not transformed or normalized yet. Defaults to ignoring
-   nothing.
+   Optional. Return the target with ignored values set to NaN. ``error`` must leave
+   those NaN values out. ``target`` is not transformed or normalized yet. Defaults to
+   ignoring nothing.
 ``norm_targets``
    Optional property. Return ``True`` to transform and normalize the target like the
    features. A task that does this must give the target exactly one output column
@@ -84,7 +86,7 @@ from the dataset, such as statistics or class lists.
 
    from icegraph.engine.services.tasks.task import Task, TaskFactory
 
-   from .config import MyTaskConfig
+   from .config import MyTaskConfig  # must be a subclass of BaseTaskConfig
 
    class MyTask(Task[MyTaskConfig]):
        name: ClassVar[str] = "my-task"
@@ -97,8 +99,8 @@ from the dataset, such as statistics or class lists.
        def width(self) -> int:
            ...  # number of output columns, e.g. one per bin
 
-       def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
-           ...  # scalar loss for this target
+       def error(self, out: Tensor, target: Tensor) -> tuple[Tensor, Tensor]:
+           ...
 
    TaskFactory.register(MyTask)
 

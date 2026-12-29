@@ -28,12 +28,17 @@ Selected as ``name: classification``.
      - How the per-event losses are reduced, ``mean`` or ``sum``.
      - str
      - ``mean``
+   * - ``sample_weights``
+     - Weight each event by its weight (``direct``) or by ``1 / weight`` (``inverse``),
+       see :doc:`tasks <../../../index>`.
+     - str
+     - ``null``
    * - ``weight``
      - One weight per class, to rebalance the classes in the loss.
      - list[float]
      - ``null``
    * - ``ignore_index``
-     - A class index that adds nothing to the loss.
+     - A class index that adds nothing to the loss. NaN targets add nothing either.
      - int
      - ``-100``
    * - ``label_smoothing``

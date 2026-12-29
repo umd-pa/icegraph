@@ -3,15 +3,14 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from ...types import ReductionType
+from ...config import BaseTaskConfig
 
 __all__ = ["ClassificationConfig"]
 
 
-class ClassificationConfig(BaseModel):
-    reduction:          ReductionType       = "mean"
+class ClassificationConfig(BaseTaskConfig):
     weight:             list[float] | None  = None  # one weight per class
     ignore_index:       int                 = -100
     label_smoothing:    float               = Field(default=0.0, ge=0.0, le=1.0)

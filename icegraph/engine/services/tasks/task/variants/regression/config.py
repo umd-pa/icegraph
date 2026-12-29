@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from ...types import ReductionType
+from ...config import BaseTaskConfig
 
 __all__ = ["RegressionConfig"]
 
@@ -17,8 +17,7 @@ class IgnoreConfig(BaseModel):
     values:         list[float]                 = Field(default_factory=list)
     ranges:         list[tuple[float, float]]   = Field(default_factory=list)
 
-class RegressionConfig(BaseModel):
+class RegressionConfig(BaseTaskConfig):
     norm_targets:   bool                        = True  # transform and normalize the target the same way as the features
     loss:           Literal["mse", "l1"]        = "mse"
-    reduction:      ReductionType               = "mean"
     ignore:         IgnoreConfig                = Field(default_factory=IgnoreConfig)

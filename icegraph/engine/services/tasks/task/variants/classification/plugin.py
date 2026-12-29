@@ -46,14 +46,27 @@ class Classification(Task[ClassificationConfig]):
         # one column for each class index
         return max(self._ctx.decode.get_classlist(self._ctx.target)) + 1
 
-    def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
+    def error(self, out: Tensor, target: Tensor) -> tuple[Tensor, Tensor]:
         # the target column is float even for indices, cross-entropy needs it as an integer
-        labels = target.squeeze(-1).long()
+        # nan targets are assigned the ignored index so cross-entropy leaves them out too
+        labels = target.squeeze(-1).nan_to_num(self.config.ignore_index).long()
 
-        return F.cross_entropy(
+        # omit nan targets and ignored indices
+        keep = labels != self.config.ignore_index
+
+        class_weights = None if self._weight is None else self._weight.on(out.device)
+
+        error = F.cross_entropy(
             out, labels,
-            weight=None if self._weight is None else self._weight.on(out.device),
-            reduction=self.config.reduction,
+            weight=class_weights,
+            reduction="none",
             ignore_index=self.config.ignore_index,
             label_smoothing=self.config.label_smoothing,
         )
+
+        # each event counts as much as its class weight
+        if class_weights is not None:
+            keep = keep * class_weights[labels * keep]
+
+        # return both as columns
+        return error.reshape(-1, 1), keep.reshape(-1, 1)

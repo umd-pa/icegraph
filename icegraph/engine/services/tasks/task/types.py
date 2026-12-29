@@ -11,10 +11,13 @@ from icegraph.common.plugins import PluginContext
 if TYPE_CHECKING:
     from ...decode import DecodeService
 
-__all__ = ["TaskContext", "ReductionType"]
+__all__ = ["TaskContext", "ReductionType", "WeightMode"]
 
 
 ReductionType: TypeAlias = Literal["mean", "sum"]
+
+# weight each sample by its weight or inverse weight
+WeightMode: TypeAlias = Literal["direct", "inverse"]
 
 
 @dataclass(frozen=True)

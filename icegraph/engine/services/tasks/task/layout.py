@@ -40,7 +40,7 @@ class TaskHead:
 
     def loss(self, out: Tensor, targets: Tensor, weights: Tensor) -> Tensor:
         """Loss for this target, given the full model output and the full target tensor."""
-        return self.task.loss(self.slice(out), targets[:, self.target_start:self.target_stop], weights)
+        return self.task.weighted_loss(self.slice(out), targets[:, self.target_start:self.target_stop], weights)
 
 
 @dataclass(frozen=True)

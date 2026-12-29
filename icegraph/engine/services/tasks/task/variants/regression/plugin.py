@@ -53,16 +53,8 @@ class Regression(Task[RegressionConfig]):
         # mask to nan
         return target.masked_fill(mask, torch.nan)
 
-    def loss(self, out: Tensor, target: Tensor, weights: Tensor) -> Tensor:
+    def error(self, out: Tensor, target: Tensor) -> tuple[Tensor, Tensor]:
         # leave out any nan targets from loss
         keep = ~target.isnan()
         diff = torch.where(keep, out - target, 0.0)
-        error = diff.square() if self.config.loss == "mse" else diff.abs()
-
-        total = error.sum()
-        if self.config.reduction == "sum":
-            return total
-
-        # mean over the kept entries
-        # a batch with no target values for this target adds nothing, rather than NaN
-        return total / keep.sum().clamp(min=1)
+        return diff.square() if self.config.loss == "mse" else diff.abs(), keep

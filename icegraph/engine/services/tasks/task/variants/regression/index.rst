@@ -32,6 +32,11 @@ Selected as ``name: regression``.
      - How the per-entry errors are reduced, ``mean`` or ``sum``.
      - str
      - ``mean``
+   * - ``sample_weights``
+     - Weight each event by its weight (``direct``) or by ``1 / weight`` (``inverse``),
+       see :doc:`tasks <../../../index>`.
+     - str
+     - ``null``
    * - ``ignore``
      - Target values to leave out, as single ``values`` or as ``ranges``.
      - mapping
