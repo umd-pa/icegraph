@@ -248,7 +248,7 @@ The configuration assembles the run from :doc:`services <engine/services/index>`
    services:
      state:   { seed: 2747 }
      data:    { batch_size: 2048, chunk_size: 4096, buffer_size: 16384, num_workers: 8,
-                prefetch_factor: 8, mp_context: fork, persistent_workers: true }
+                prefetch_factor: 8, mp_context: spawn, persistent_workers: true }
      decode:  { targets: [ sim ], attrs: { name: standard, kwargs: {} },
                 records: { name: standard, kwargs: {} } }
      tasks:   { targets: { sim: { name: classification, kwargs: {} } } }
