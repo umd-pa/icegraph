@@ -114,8 +114,8 @@ export async function render() {
     // keep the plots in alphabetical order, even if one is added later
     box.style.order = rows[plotter].parentNode.style.order = position;
 
-    // stop if no new plot was saved
-    if (card.epochs?.[0].saved === epochs[0].saved) return;
+    // if no new plot was saved, only check that the selected one is loaded
+    if (card.epochs?.[0].saved === epochs[0].saved) return show(card);
     card.epochs = epochs;
 
     // stay on an older epoch if one is selected, otherwise go to the newest
@@ -134,13 +134,15 @@ export async function render() {
     // the save time is part of the address, so the browser never shows an old copy
     const address = './plot?path=' + encodeURIComponent(path) + '&saved=' + saved;
 
-    // loading a plot again resets its zoom, so skip plots that did not change
-    if (card.address === address) return;
+    // loading a plot again resets its zoom, so skip a plot that is already loaded
+    // if the server could not be reached, the page is still empty, so try again
+    const page = card.plot.lastChild?.contentDocument;
+    if (card.address === address && page && page.URL !== 'about:blank') return;
     card.address = address;
     card.box.title = path + ', saved ' + new Date(saved * 1000).toLocaleString();
 
     // the old plot stays until the new one is loaded, so the card does not go blank
-    // if the old plot is not loaded either, remove it now
+    // a plot that has not loaded yet is removed now
     if (!card.loaded) card.plot.lastChild?.remove();
     card.loaded = false;
 
