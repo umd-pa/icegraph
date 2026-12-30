@@ -47,9 +47,9 @@ TensorBoard. The old plot files stay in the ``plots`` folder.
 Plots tab
 ---------
 
-The **Plots** tab shows the newest plot from every registered :doc:`plotter
-<../plotters/index>`, one per target and split. It looks for new plots every 30 seconds.
-The plots load Plotly from the web, so the browser needs internet access.
+The **Plots** tab shows the plots from every registered :doc:`plotter
+<../plotters/index>`, one per target and split. It looks for new plots every 30 seconds. The plots load
+Plotly from the web, so the browser needs internet access.
 
 A custom plotter shows up in the tab if it saves its plots as
 ``plots/<plotter>/<name>.<split>.<epoch>.html`` under the run's output directory.

@@ -30,62 +30,150 @@ _PLOT_FILE = re.compile(r"(?P<name>.+)\.(?P<epoch>\d+)\.html")
 
 # the page inside the tab, it looks for new plots every 30 seconds
 _PAGE = """
-export async function render() {
-  document.body.style.cssText = 'margin: 16px; font: 14px Roboto, sans-serif; background: #fff';
+const STYLE = `
+  html { overflow-y: scroll }  /* always show the scrollbar, so the page does not change width */
+  body { margin: 24px; color: #333; background: #f5f5f5; font: 14px Roboto, system-ui, sans-serif }
+  h2 { margin: 0 0 12px; font-size: 18px; font-weight: 500; text-transform: capitalize }
+  main, .row { display: flex; flex-wrap: wrap; gap: 20px }
+  main { margin: 0 auto }
 
-  const note = document.createElement('p');
-  note.textContent = 'No plots saved yet.';
-  document.body.append(note);
+  .card {
+    width: calc(1px * var(--card)); overflow: hidden;
+    background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px #ddd;
+  }
+  .bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    height: 42px; padding: 0 12px; border-bottom: 1px solid #eee;
+  }
+  label { flex: none }
+  select { margin-left: 6px; font: inherit }
+
+  /* a plot has a fixed size, so it is scaled to the width of its card */
+  .plot { position: relative; aspect-ratio: 1 }
+  .plot :not(:last-child) { opacity: 0.4 }  /* fade the old plot while the new one is loading */
+  iframe {
+    --width: 776; --height: 776;  /* the usual size, the real one is set when the plot is loaded */
+    position: absolute; border: 0; width: calc(1px * var(--width)); height: calc(1px * var(--height));
+    transform: scale(calc(var(--card) / var(--width))); transform-origin: 0 0;
+  }
+`;
+
+function add(parent, tag, className = '', text = '') {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+export async function render() {
+  add(document.head, 'style', '', STYLE);
+
+  const note = add(document.body, 'p', '', 'No plots saved yet.');
+  const main = add(document.body, 'main');
 
   const rows = {};   // one row per plotter
-  const boxes = {};  // one box per plot
+  const cards = {};  // one card per plot
 
-  function show(plot) {
-    note.remove();
+  // show two plots next to each other, as large as possible without being taller than the window
+  function fit() {
+    const gap = 20, space = document.body.clientWidth, half = (space - gap) / 2;
 
-    if (!rows[plot.plotter]) {
-      const title = document.createElement('h2');
-      title.textContent = plot.plotter.replaceAll('_', ' ');
+    // a narrow window only has room for one plot
+    // the titles and margins around a plot need 125 pixels of the height
+    const card = Math.floor(Math.min(half < 450 ? space : half, Math.max(innerHeight - 125, 450), 1000));
+    const columns = Math.floor((space + gap) / (card + gap));
 
-      const row = document.createElement('div');
-      row.style.cssText = 'display: flex; flex-wrap: wrap; gap: 16px';
+    main.style.cssText = `--card: ${card}; width: ${columns * (card + gap) - gap}px`;
+  }
 
-      document.body.append(title, row);
-      rows[plot.plotter] = row;
+  function addCard(plotter, name) {
+    if (!rows[plotter]) {
+      const section = add(main, 'section');
+      add(section, 'h2', '', plotter.replaceAll('_', ' '));
+      rows[plotter] = add(section, 'div', 'row');
     }
 
-    const key = plot.plotter + '/' + plot.name;
-    if (!boxes[key]) {
-      boxes[key] = document.createElement('div');
-      rows[plot.plotter].append(boxes[key]);
-    }
+    const box = add(rows[plotter], 'div', 'card');
+    const bar = add(box, 'div', 'bar');
+
+    // the title of the row already shows the name of the plotter, so leave it out here
+    const parts = name.split('.').filter(part => part.toLowerCase() !== plotter.toLowerCase());
+    add(bar, 'span', '', parts.join(' · '));
+
+    const select = add(add(bar, 'label', '', 'Epoch'), 'select');
+    const card = {box, select, plot: add(box, 'div', 'plot')};
+    select.onchange = () => show(card);
+    return card;
+  }
+
+  function update({plotter, name, epochs}, position) {
+    const card = cards[plotter + '/' + name] ??= addCard(plotter, name);
+    const {box, select} = card;
+
+    // keep the plots in alphabetical order, even if one is added later
+    box.style.order = rows[plotter].parentNode.style.order = position;
+
+    // stop if no new plot was saved
+    if (card.epochs?.[0].saved === epochs[0].saved) return;
+    card.epochs = epochs;
+
+    // stay on an older epoch if one is selected, otherwise go to the newest
+    // the newest epoch is first in the list, and the browser selects the first one by default
+    const older = select.selectedIndex > 0 ? Number(select.value) : null;
+    select.replaceChildren(...epochs.map(({epoch}, i) =>
+      new Option(i ? epoch : epoch + ' (latest)', epoch, false, epoch === older)
+    ));
+
+    show(card);
+  }
+
+  function show(card) {
+    const {path, saved} = card.epochs[card.select.selectedIndex];
 
     // the save time is part of the address, so the browser never shows an old copy
-    const address = './plot?path=' + encodeURIComponent(plot.path) + '&saved=' + plot.saved;
+    const address = './plot?path=' + encodeURIComponent(path) + '&saved=' + saved;
 
     // loading a plot again resets its zoom, so skip plots that did not change
-    if (boxes[key].address === address) return;
-    boxes[key].address = address;
+    if (card.address === address) return;
+    card.address = address;
+    card.box.title = path + ', saved ' + new Date(saved * 1000).toLocaleString();
 
-    const caption = document.createElement('div');
-    caption.textContent = plot.path + ', saved ' + new Date(plot.saved * 1000).toLocaleString();
+    // the old plot stays until the new one is loaded, so the card does not go blank
+    // if the old plot is not loaded either, remove it now
+    if (!card.loaded) card.plot.lastChild?.remove();
+    card.loaded = false;
 
     const frame = document.createElement('iframe');
     frame.loading = 'lazy';
-    frame.style.cssText = 'width: 780px; height: 830px; border: 1px solid #ddd';
+    frame.scrolling = 'no';
     frame.src = address;
 
-    boxes[key].replaceChildren(caption, frame);
+    frame.onload = () => {
+      frame.previousSibling?.remove();
+      card.loaded = true;
+
+      // give the card the shape of the plot
+      const {scrollWidth, scrollHeight} = frame.contentDocument.scrollingElement;
+      frame.style.cssText = `--width: ${scrollWidth}; --height: ${scrollHeight}`;
+      card.plot.style.aspectRatio = `${scrollWidth} / ${scrollHeight}`;
+    };
+
+    card.plot.append(frame);
   }
 
   async function refresh() {
     try {
-      const plots = await fetch('./newest', {cache: 'no-store'});
-      (await plots.json()).forEach(show);
+      const plots = await (await fetch('./list', {cache: 'no-store'})).json();
+      if (plots.length) note.remove();
+      plots.forEach(update);
     } finally {
       setTimeout(refresh, 30000);
     }
   }
+
+  fit();
+  addEventListener('resize', fit);
 
   await refresh();
 }
@@ -97,7 +185,7 @@ _PAGE_PATH = "/plugin/icegraph_plots/page.js"
 
 
 class PlotsTab(base_plugin.TBPlugin):
-    """TensorBoard tab that shows the newest plot from every plotter."""
+    """TensorBoard tab that shows the plots from every plotter, with a dropdown to select the epoch."""
 
     plugin_name = "icegraph_plots"
 
@@ -116,7 +204,7 @@ class PlotsTab(base_plugin.TBPlugin):
         return {
             "/page.js": self._send_page,
             _PAGE_PATH: self._send_page,
-            "/newest": self._send_newest,
+            "/list": self._send_list,
             "/plot": self._send_plot
         }
 
@@ -125,13 +213,13 @@ class PlotsTab(base_plugin.TBPlugin):
         return Response(_PAGE, content_type="application/javascript")
 
     @Request.application
-    def _send_newest(self, request: Request) -> Response:
-        """List the newest plot for each plotter, target and split."""
+    def _send_list(self, request: Request) -> Response:
+        """List the plots for each plotter, target and split, with the newest epoch first."""
         # the name of a log file contains the time its run started
         logs = self._logdir.glob("*/events.out.tfevents.*")
         started = max((int(log.name.split(".")[3]) for log in logs), default=0)
 
-        newest: dict[tuple[str, str], dict[str, Any]] = {}
+        plots: dict[tuple[str, str], list[dict[str, Any]]] = {}
 
         for path in self._plotdir.glob("*/*.html"):
             match, saved = _PLOT_FILE.fullmatch(path.name), path.stat().st_mtime
@@ -142,12 +230,14 @@ class PlotsTab(base_plugin.TBPlugin):
 
             plotter, name, epoch = path.parent.name, match["name"], int(match["epoch"])
 
-            if (plotter, name) not in newest or epoch > newest[plotter, name]["epoch"]:
-                newest[plotter, name] = {
-                    "plotter": plotter, "name": name, "epoch": epoch, "path": f"{plotter}/{path.name}", "saved": saved
-                }
+            plots.setdefault((plotter, name), []).append(
+                {"epoch": epoch, "path": f"{plotter}/{path.name}", "saved": saved}
+            )
 
-        return Response(json.dumps([newest[key] for key in sorted(newest)]), content_type="application/json")
+        return Response(json.dumps([
+            {"plotter": plotter, "name": name, "epochs": sorted(epochs, key=lambda e: e["epoch"], reverse=True)}
+            for (plotter, name), epochs in sorted(plots.items(), key=lambda plot: [part.lower() for part in plot[0]])
+        ]), content_type="application/json")
 
     @Request.application
     def _send_plot(self, request: Request) -> Response:
