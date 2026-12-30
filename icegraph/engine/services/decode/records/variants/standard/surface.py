@@ -8,6 +8,7 @@ from typing import Any, Callable, Iterator, Literal
 from collections import defaultdict
 
 import numpy as np
+import polars as pl
 
 from icegraph.common.data import AttributeDomain
 from icegraph.common.record import Attributes, validate_attrs
@@ -27,6 +28,12 @@ _TABLES: dict[Literal['nugen', 'corsika'], str] = {
     "corsika": "corsika_info",
     "nugen": "weight_dict"
 }
+
+# corsika settings simweights builds a surface from, besides the number of events thrown
+_CORSIKA_SETTINGS: tuple[str, ...] = (
+    "primary_type", "oversampling", "cylinder_height", "cylinder_radius",
+    "min_zenith", "max_zenith", "min_energy", "max_energy", "power_law_index"
+)
 
 # simweights builds a surface through a weighter, which also reads the event columns
 # only the surface is used so no events are offered
@@ -129,7 +136,11 @@ def build_surfaces(attrs: Callable[[], Iterator[Attributes]]) -> SurfaceSet | No
             case "nugen":
                 surface = simweights.NuGenWeighter({"I3MCWeightDict": merged}, nfiles=files[code]).surface
             case "corsika":
-                surface = simweights.CorsikaWeighter({"I3CorsikaInfo": merged, "PolyplopiaPrimary": _NO_EVENTS}).surface
+                # simweights is slow with one row per file, so add up the files thrown with the same settings
+                info = pl.DataFrame(merged).group_by(_CORSIKA_SETTINGS, maintain_order=True).agg(
+                    pl.col("n_events").cast(pl.Float64).sum()
+                )
+                surface = simweights.CorsikaWeighter({"I3CorsikaInfo": info, "PolyplopiaPrimary": _NO_EVENTS}).surface
             case _:
                 raise ValueError(f"build_surfaces: unknown simulation {sim!r}.")
 

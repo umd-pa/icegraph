@@ -45,8 +45,7 @@ Weighting the loss
 ------------------
 
 A target can weight its loss with the event weights computed by the
-:doc:` decoder <../decode/records/index>`. Set ``sample_weights`` in the
-target's ``kwargs``:
+:doc:` decoder <../decode/records/index>` (GraphBatch.weights). Set ``sample_weights`` in the target's ``kwargs``:
 
 - ``direct`` multiplies the loss of each event by its weight.
 - ``inverse`` multiplies it by ``1 / weight``. Events with a weight of zero are left out.
