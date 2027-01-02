@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 
 E = TypeVar("E", bound="Engine[Any]")
 
+# hooks that are not reported to the status
+# the batch hooks run too often, reporting on_status would call on_status again
+_UNREPORTED: frozenset[str] = frozenset({"on_status", "on_batch_begin", "on_batch_end"})
+
 
 class CallbackManager(Generic[E]):
 
@@ -47,6 +51,9 @@ class CallbackManager(Generic[E]):
         """
         Invoke a hook on every registered callback.
 
+        Each call is reported to the status as a task, so a slow callback can be seen by name.
+        The hooks in ``_UNREPORTED`` are left out.
+
         Args:
             hook_name (str): The name of the callback method to call.
             ctx: Context to forward into each callback.
@@ -60,4 +67,9 @@ class CallbackManager(Generic[E]):
                     f"Attempted to call {type(cb).__name__}.{hook_name}(), but could not resolve method."
                 )
 
-            hook(ctx)
+            if hook_name in _UNREPORTED:
+                hook(ctx)
+                continue
+
+            with self.engine.status.task(f"{type(cb).__name__}.{hook_name}", level=logging.DEBUG):
+                hook(ctx)

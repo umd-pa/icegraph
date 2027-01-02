@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, TypeVar, Any
@@ -91,23 +90,21 @@ class Throughput:
     def iterate(self, loader: Iterable[T]) -> Iterator[T]:
         """
         Iterate a loader, reporting the wait for its first batch as a task, which covers
-        worker startup and the first buffer fill, and metering time blocked on data.
+        worker startup and the first reads, and metering time blocked on data.
         """
         # the pause since the stream last ran does not count
         for meter in (self.samples, self.batches, self.flops, self.waiting):
             meter.restart()
 
-        start = time.perf_counter()
-        with self._status.task(f"Waiting for first {self.name} batch", level=logging.DEBUG):
+        with self._status.task(f"Waiting for first batch ({self.name})", level=logging.DEBUG), self.waiting.timing():
             iterator = iter(loader)
             item = next(iterator, _END)
 
         while item is not _END:  # pyright: ignore[reportPossiblyUnboundVariable]
-            self.waiting.add(time.perf_counter() - start)
             yield item  # pyright: ignore[reportPossiblyUnboundVariable, reportReturnType]
 
-            start = time.perf_counter()
-            item = next(iterator, _END)  # pyright: ignore[reportPossiblyUnboundVariable]
+            with self.waiting.timing():
+                item = next(iterator, _END)  # pyright: ignore[reportPossiblyUnboundVariable]
 
     @contextmanager
     def step(self, batch: GraphBatch) -> Iterator[None]:

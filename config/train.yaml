@@ -16,15 +16,15 @@ services:
     # training batch (see torch DataLoader batch_size argument)
     batch_size: 256
 
-    # buffer and chunk size configure the buffer chunk count and the chunk size
-    # chunks are shuffled as blocks
-    buffer_size: 8
-    chunk_size: 16384
-    max_chunks_per_epoch: 500
+    # each worker reads its share of the data in chunks of up to chunk_size events
+    # and has room for buffer_size chunks in memory
+    buffer_size: 128
+    chunk_size: 1024
+    max_chunks_per_epoch: -1
     shuffle_chunks: true
 
     # standard pytorch dataloader configuration
-    num_workers: 6
+    num_workers: 4
     prefetch_factor: 8
     mp_context: spawn
     persistent_workers: true

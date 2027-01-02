@@ -73,12 +73,17 @@ class DataService(Service[DataConfig]):
         # build dataloader from dataset
         dataloader = dl_spec(dataset=dataset)
 
+        logger.info("built loader for %d events", len(spec.keys))
         return dataloader
 
     def set_epoch(self, epoch: int) -> None:
         # required for correct shuffling
         for loader in self._dls.values():
             loader.set_epoch(epoch)
+
+    def close(self) -> None:
+        # stop workers and free data that loaders keep in memory
+        vars(self).pop("_dls", None)
 
     def _new_dataloader(self) -> partial[GraphDataLoader]:
         """Build a new dataloader spec."""
@@ -104,8 +109,9 @@ class DataService(Service[DataConfig]):
             buffer_size=self.config.buffer_size,
             batch_size=self.config.batch_size,
             shuffle_chunks=self.config.shuffle_chunks,
-            buffer_refill_threshold=self.config.buffer_refill_threshold,
             max_chunks_per_epoch=self.config.max_chunks_per_epoch,
+            num_workers=self.config.num_workers,
+            persistent_workers=self.config.persistent_workers,
             services=self._ctx.services
         )
 

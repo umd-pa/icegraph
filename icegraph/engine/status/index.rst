@@ -83,7 +83,7 @@ the logging configuration lets through, so call ``configure_logging`` before bui
 the engine. Reconfiguring logging afterwards removes the handler.
 
 **Throughput.** ``iterate`` reports the wait for a stream's first batch as a task, which
-covers worker startup and the first buffer fill, and meters time blocked on the loader.
+covers worker startup and the first reads, and meters time blocked on the loader.
 ``step`` counts samples and batches. On the stream's first batch, it counts FLOPs with
 torch's ``FlopCounterMode``, later batch FLOPs are computed by scaling this value using node count. Only
 matmul-like operations are counted, not scatter aggregation. Rates are taken over each

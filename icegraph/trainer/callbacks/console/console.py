@@ -73,7 +73,8 @@ class _Throughput:
             flops = "N/A"
         stats.append((flops, "FLOP/s"))
 
-        stats.append((f"{current.waiting:#.2%}" if current.samples else "-", "waiting on data"))
+        # a wait shows up before there is a rate for the others
+        stats.append((f"{current.waiting:#.2%}" if current.samples or current.waiting else "-", "waiting on data"))
 
         line = Text()
         for value, label in stats:

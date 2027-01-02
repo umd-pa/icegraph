@@ -144,7 +144,7 @@ with Distributed(BatchInference).from_yaml(config_path) as inference:
     inference.execute()
 ```
 
->WARNING: Running inference in distributed mode may currently result in data loss; chunks may be dropped so sample count matches across ranks. This is intended for training, but is planned to be fixed for inference in a future update.
+>WARNING: In distributed mode, every rank currently runs inference on the whole dataset. Distributed mode is intended for training, but is planned to be supported for inference in a future update.
 
 You can register built-in or custom callbacks before execution:
 

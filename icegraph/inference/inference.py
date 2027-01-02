@@ -125,7 +125,8 @@ class BatchInference(Engine[InferenceConfig]):
         exclude_roles = [DataRole.TARGETS]
 
         # build spec and return dataloader, no need to cache spec since only iterating over loader once
-        spec = self.data.loader_spec.make(keys, exclude_roles=exclude_roles)
+        # exhaustive, so that no event is left out
+        spec = self.data.loader_spec.make(keys, exclude_roles=exclude_roles, exhaustive=True)
         return self.data.dataloader(spec)
 
     @override

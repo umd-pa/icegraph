@@ -6,6 +6,8 @@ from __future__ import annotations
 import time
 import threading
 from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 __all__ = ["Meter"]
 
@@ -17,13 +19,28 @@ class Meter:
         self.total: float = 0
 
         self._window: deque[tuple[float, float]] = deque(maxlen=window)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+
+        # start of the current wait, None if nothing is waiting
+        self._start: float | None = None
 
     def add(self, n: float) -> None:
         now = time.perf_counter()
         with self._lock:
             self.total += n
             self._window.append((now, n))
+
+    @contextmanager
+    def timing(self) -> Iterator[None]:
+        """Add the seconds the with block takes. The rate already counts them while the block runs."""
+        self._start = time.perf_counter()
+        try:
+            yield
+        finally:
+            with self._lock:
+                assert self._start is not None
+                self.add(time.perf_counter() - self._start)
+                self._start = None
 
     @property
     def rate(self) -> float:
@@ -34,11 +51,17 @@ class Meter:
         work it counts was done before then.
         """
         with self._lock:
-            if len(self._window) < 2:
-                return 0.
+            window = self._window.copy()
 
-            span = self._window[-1][0] - self._window[0][0]
-            amount = sum(n for _, n in self._window) - self._window[0][1]
+            if self._start is not None:
+                now = time.perf_counter()
+                window.append((now, now - self._start))
+
+        if len(window) < 2:
+            return 0.
+
+        span = window[-1][0] - window[0][0]
+        amount = sum(n for _, n in window) - window[0][1]
 
         return amount / span if span > 0 else 0.
 

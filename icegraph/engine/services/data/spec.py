@@ -20,7 +20,7 @@ class LoaderSpec:
     _buffer_keys:   tuple[str, bytes]
     _exclude_roles: frozenset[DataRole]
 
-    # read every key exactly once, in key order, on this process alone
+    # read every key exactly once, in the same batches every time, on this process alone
     # for evaluation where the same complete set has to be scored each epoch and only one rank runs it
     _exhaustive: bool = False
 

@@ -32,7 +32,7 @@ class RecordService(Service[RecordConfig]):
 
     # built by setup()
     _cache:         ShardLRUCache
-    _offsets:       ArrayI
+    shard_offsets:  ArrayI
     record_count:   int
     global_attrs:   GlobalAttributes
 
@@ -48,7 +48,7 @@ class RecordService(Service[RecordConfig]):
         self._cache = self._build_cache()
 
         samples = np.asarray([len(r) for r in self._cache.iter_readers()])
-        self._offsets = np.concatenate((np.array([0]), np.cumsum(samples)))  # (0 appended to start)
+        self.shard_offsets = np.concatenate((np.array([0]), np.cumsum(samples)))  # (0 appended to start)
         self.record_count = int(np.sum(samples))
 
         self.global_attrs = GlobalAttributes.from_attrs(self.attrs(), ignore_checksum=self.config.ignore_checksum)
@@ -102,8 +102,8 @@ class RecordService(Service[RecordConfig]):
         return file_count
 
     def _indices_from_global(self, indices: ArrayI) -> tuple[ArrayI, ArrayI]:
-        shard_indices = np.searchsorted(self._offsets, indices, side="right") - 1
-        row_indices = indices - self._offsets[shard_indices]
+        shard_indices = np.searchsorted(self.shard_offsets, indices, side="right") - 1
+        row_indices = indices - self.shard_offsets[shard_indices]
 
         return shard_indices, row_indices
 

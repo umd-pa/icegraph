@@ -22,7 +22,6 @@ class DataConfig(BaseModel):
     prefetch_factor:            int
     mp_context:                 Literal["spawn", "forkserver"]
     persistent_workers:         bool
-    buffer_refill_threshold:    float   = 0.25
     max_chunks_per_epoch:       int     = -1
 
     @model_validator(mode="after")
@@ -75,12 +74,5 @@ class DataConfig(BaseModel):
     def validate_chunk_size(self) -> Self:
         if self.chunk_size < 1:
             raise ValueError("Chunk size must be equal to or greater than 1.")
-
-        return self
-
-    @model_validator(mode="after")
-    def validate_buffer_refill_threshold(self) -> Self:
-        if not (0 <= self.buffer_refill_threshold < 1):
-            raise ValueError("Buffer refill threshold must be a float in the range [0, 1).")
 
         return self

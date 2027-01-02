@@ -198,21 +198,21 @@ class DecodeService(Service[DecodeConfig]):
     ### READ PLANNING
 
     @lru_cache(maxsize=None)
-    def required_keys(self, excluded: frozenset[DataRole] = frozenset()) -> frozenset[str]:
-        """Record columns the non-excluded roles decode from.
+    def required_keys(self, *, excluded_roles: frozenset[DataRole] = frozenset()) -> frozenset[str]:
+        """The set of columns that need to be read.
 
         Lets the reader skip columns nothing will look at. Targets and auxiliary
         share the truth column, so it is needed unless both are excluded.
         """
         keys: set[str] = set()
 
-        if DataRole.FEATURES not in excluded:
+        if DataRole.FEATURES not in excluded_roles:
             keys.add(self.config.keymap.features)
 
-        if not {DataRole.TARGETS, DataRole.AUXILIARY} <= excluded:
+        if not {DataRole.TARGETS, DataRole.AUXILIARY} <= excluded_roles:
             keys.add(self.config.keymap.truth)
 
-        if DataRole.WEIGHTS not in excluded:
+        if DataRole.WEIGHTS not in excluded_roles:
             keys.add(self.config.keymap.weights)
 
         return frozenset(keys)

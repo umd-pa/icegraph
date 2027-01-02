@@ -247,7 +247,7 @@ The configuration assembles the run from :doc:`services <engine/services/index>`
 
    services:
      state:   { seed: 2747 }
-     data:    { batch_size: 2048, chunk_size: 4096, buffer_size: 16384, num_workers: 8,
+     data:    { batch_size: 2048, chunk_size: 1024, buffer_size: 128, num_workers: 8,
                 prefetch_factor: 8, mp_context: spawn, persistent_workers: true }
      decode:  { targets: [ sim ], attrs: { name: standard, kwargs: {} },
                 records: { name: standard, kwargs: {} } }
@@ -332,9 +332,9 @@ section:
 
 .. warning::
 
-   Running inference in distributed mode may currently drop chunks so that the
-   sample count matches across ranks, which can lose data. Distributed execution is
-   intended for training; run inference on a single process until this is resolved.
+   In distributed mode, every rank currently runs inference on the whole dataset.
+   Distributed execution is intended for training. Run inference on
+   a single process until this is resolved.
 
 Distributed Execution
 ----------------------

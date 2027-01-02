@@ -58,9 +58,7 @@ the model and produces the predictions.
 
 .. warning::
 
-   Running inference in distributed mode may currently drop chunks so that the sample
-   count matches across ranks, which can lose data. Run inference on a single process
-   until this is resolved.
+   In distributed mode, every rank currently runs inference on the whole dataset. Run inference on a single process until this is resolved.
 
 .. toctree::
    :maxdepth: 2
